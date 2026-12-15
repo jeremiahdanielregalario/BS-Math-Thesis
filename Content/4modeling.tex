@@ -1,0 +1,1926 @@
+% \chapter[Modeling and Numerical Results]{Modeling and Numerical Results}
+% \label{chap:compiling}
+
+% This chapter establishes the mathematical and numerical frameworks utilized to simulate the thermo-mechanical structure of subduction zones. Starting from the fundamental conservation laws of mass, momentum, and energy, we systematically derive the governing nondimensional equations. To build a comprehensive understanding of the physical mechanisms at play (such as diffusion, advection, and buoyancy) we analyze these processes progressively. 
+% Throughout the chapter, we detail the derivations and finite element implementations for the model.
+
+% Predicting the physical state of subduction zones via a kinematic-dynamic approach requires solving a coupled system of equations. By applying conservation of momentum and mass, and imposing several simplifying assumptions, we arrive at the nondimensional Stokes equation \eqref{eq:stokes} and the incompressibility constraint \eqref{eq:incomp}:
+
+% \begin{equation}
+%     -\nabla \cdot \left(2 \eta \varepsilon( u) \right) + \nabla p = f \label{eq:stokes}
+% \end{equation}
+% \begin{equation}
+%     \nabla \cdot  u = 0 \label{eq:incomp}
+% \end{equation}
+% where $ u$ represents the velocity field, $p$ is the dynamic pressure, $\eta$ is the dynamic viscosity, and $f$ denotes the force (buoyancy). 
+
+
+
+% The Stokes equation effectively balances viscous, pressure, and buoyancy forces within the mantle. In subduction environments, both viscosity and buoyancy are inherently dependent on temperature and material composition.
+
+%  Recall the Sobolev Space $H^1 (\Omega)$ from \eqref{H1}. For our mixed Stokes formulation:
+% \begin{itemize}
+%     \item \textbf{Velocity Space:} We define $V := {(H^1_0 (\Omega))^n}$ where
+%     \[
+%         H^1_0(\Omega) = \{u \in H^1 (\Omega) : u = 0 \text{ on } \partial \Omega \}
+%     \]
+
+    
+%     \item \textbf{Pressure Space:} We consider $L^2_0(\Omega)$, representing square-integrable functions with a zero mean over the domain to guarantee pressure uniqueness, i.e.
+%     \begin{equation*}
+%          L^2_0(\Omega):= \left\{ q \in L^2(\Omega) : \displaystyle\int_\Omega q  = 0 \right\}.
+%     \end{equation*}
+% \end{itemize}
+
+% The weak form can be derived by multiplying the strong Stokes equations by test functions $(v, q) \in V \times Q$ and applying the Gauss-Green formula, we reduce the differentiability requirements, yielding the variational form.
+
+% \vspace{1em}
+% We find $(u_, p) \in V \times Q$ such that for all $(v, q) \in V \times Q$:
+% \begin{align*}
+%     a(u, v) - b(v, p) &= F(v) \\
+%     b(u, q) &= 0
+% \end{align*}
+
+
+
+% To solve the Stokes equations using the finite element method, the strong form must be recast into a weak (or variational) formulation. Let $V_h,Q_h$ be the finite dimensional subspaces of $V,Q$, respectively.
+
+% Assuming standard Dirichlet boundary conditions where $ u = g$ on the boundary $\partial \Omega$, we introduce a velocity test function $ v \in V_{h}$ and a pressure test function $q \in Q_h$.
+
+% Multiplying the momentum and continuity equations by their respective test functions and integrating over the domain $\Omega$ yields:
+% \begin{align*}
+%     -\int_\Omega (\nabla \cdot (2\eta \varepsilon( u))) \cdot  v   + \int_\Omega \nabla p \cdot  v   &= \int_\Omega f \cdot  v  , \\
+%     \int_\Omega q (\nabla \cdot  u)   &= 0.
+% \end{align*}
+
+% Applying integration by parts (the Gauss-Green theorem) to the momentum equation eliminates the boundary integral terms, as the test function $w$ vanishes on $\partial \Omega$. Leveraging the symmetry of the strain rate tensor ($\varepsilon(v) : \nabla  v = \varepsilon( u) : \varepsilon( v)$), we obtain:
+% \begin{equation*}
+%     \int_\Omega 2\eta \varepsilon( u) : \varepsilon( v)   - \int_\Omega p (\nabla \cdot  v)   = \int_\Omega f \cdot  v  .
+% \end{equation*}
+
+% This forms the basis of the mixed weak formulation for the fluid flow.
+
+% The weak formulation of the discrete Stokes problem reads:
+%     Find $( u, p) \in V_h \times Q_h$ such that for all test functions $( v, q) \in V_{h} \times Q_h$, the following system is satisfied:
+%     \begin{align}
+%         \int_\Omega 2\eta \varepsilon( u) : \varepsilon( v)   - \int_\Omega p (\nabla \cdot  v)   &= \int_\Omega f \cdot  v , \label{eq:stokes_weak1} \\
+%         \int_\Omega q (\nabla \cdot  u)   &= 0. \label{eq:stokes_weak2}
+%     \end{align}
+
+% By discretizing this variational system with a compatible Taylor-Hood finite element pair, we ensure numerical stability and prevent the emergence of incorrect pressure modes, allowing the system to be solved algebraically.
+
+
+
+
+% \section{Batchelor's Cornerflow Model}
+
+% In a subduction zone, mantle flow is predominantly driven by the kinematic motion of the descending slab, which entrains the adjacent mantle wedge and induces a convective cornerflow. By defining the slab motion as a kinematic boundary constraint at the wedge base, we can temporarily neglect thermal buoyancy ($f = 0$). 
+
+% \begin{figure}
+%     \centering\includegraphics[width=\linewidth]{Figures/corrected-13.png}
+%     \caption{(a) Schematic representation of a natural subduction zone, highlighting the descending slab and the induced mantle-wedge circulation. (b) The idealized mathematical formulation of Batchelor's cornerflow model, defining the semi-infinite fluid domain bounded by a stationary overriding plate and a subducting slab moving at a constant kinematic velocity $\mathrm{U}$ with a dip angle $\alpha$.}
+%     \label{fig:semi-infinite}
+% \end{figure}
+
+% Realistically, the Earth's mantle exhibits a highly complex, non-linear rheology where viscosity is strongly dependent on local temperature, pressure, and strain rates. However, to validate our numerical framework against an exact theoretical benchmark, we initially assume an \textit{isoviscous rheology}. This assumption simplifies the model by treating the dynamic viscosity as perfectly uniform and constant throughout the entire mantle wedge domain. 
+
+% By applying this isoviscous assumption and normalizing the constant viscosity ($2\eta = 1$), the general momentum and mass conservation equations decouple from the energy equation and simplify into the classic linear Stokes flow:
+% \begin{align}
+%     -\nabla \cdot \varepsilon( u) +  \nabla p &= 0 \quad \text{in } \Omega, \label{eq:momentum} \\
+%     \nabla \cdot  u &= 0 \quad \text{in } \Omega. \label{eq:mass}
+% \end{align}
+
+% Under these isothermal and isoviscous conditions, the energy equation is discarded. This highly idealized scenario allows us to validate our numerical Stokes implementation against the well-known analytical solution derived by Batchelor (1967)  \cite{batchelor2000introduction}.
+
+% \subsection*{Computational Domain and Spatial Discretization}
+
+% Because standard numerical frameworks cannot compute over a semi-infinite domain as described by \ref{fig:semi-infinite}, the continuous Stokes problem is discretized over a truncated  domain within the unit square as seen in \ref{fig:truncated}. For the case $\alpha= \pi/2$, the computational domain  $\Omega$, is defined as a standard two-dimensional unit square, such that $\Omega = (0, 1) \times (0, 1) \subset \mathbb{R}^2$. 
+
+% \begin{figure}
+%     \centering
+%     \includegraphics[width=0.5\linewidth]{Figures/domain-12.png}
+%     \caption{The computational unit square domain $\Omega \subseteq (0, 1) \times (0, 1)$ representing the truncated spatial boun  for the 2D finite element approximation.}
+%     \label{fig:truncated}
+% \end{figure}
+
+
+% To perform the finite element analysis, the continuous domain $\Omega$ is discretized into a structured, regular triangulation, $\mathcal{T}_h$. The spatial domain is uniformly partitioned into $n \in \mathbb{N}$ segments along both the horizontal ($x$) and vertical ($y$) axes. This uniform partitioning generates a regular grid of $n \times n$ sub-rectangles. Each sub-rectangle is subsequently bisected along its diagonal to form two triangular elements, resulting in a continuous mesh suitable for the $\mathbb{P}_2$ finite element space.
+
+% To facilitate the application of specific boundary conditions, the global boundary of the domain, $\partial \Omega$, is decomposed into four distinct, non-overlapping segments. These boundary segments are mathematically defined and systematically labeled as follows:
+
+% \begin{itemize}
+%     \item {Bottom Boundary ($\Gamma_1$):} $\{ (x, y) \in \partial \Omega \mid y = 0, \; 0 \le x \le 1 \}$
+%     \item {Right Boundary ($\Gamma_2$):} $\{ (x, y) \in \partial \Omega \mid x = 1, \; 0 \le y \le 1 \}$
+%     \item {Top Boundary ($\Gamma_3$):} $\{ (x, y) \in \partial \Omega \mid y = 1, \; 0 \le x \le 1 \}$
+%     \item {Left Boundary ($\Gamma_4$):} $\{ (x, y) \in \partial \Omega \mid x = 0, \; 0 \le y \le 1 \}$
+% \end{itemize}
+
+% This explicit boundary classification allows for the precise imposition of Dirichlet and Neumann constraints on the respective edges of the physical domain during the assembly of the weak form. This standard geometric setup is generated in FreeFEM++ using the built-in \texttt{square} function, as shown in Listing \ref{lst:square_mesh}.
+
+% \begin{ff}[label=lst:square_mesh]{Square Mesh Generation in FreeFEM++}
+% mesh Th = square(n, n, [x, y]); // 1:bottom, 2:right, 3:top, 4:left
+% \end{ff}
+
+% The resulting structured triangulation and the corresponding boundary designations are illustrated in Figure \ref{fig:domain_mesh}. As annotated, the domain edges correspond directly to the physical boundary conditions driving the Batchelor corner-flow model: the subducting slab is located at the bottom ($\Gamma_1$), the rigid overriding plate is on the left ($\Gamma_4$), and the analytical flow profiles are prescribed along the open top and right boundaries ($\Gamma_3$ and $\Gamma_2$) to artificially truncate the semi-infinite physical domain.
+
+% \begin{figure}[htbp]
+%     \centering
+%     \includegraphics[width=4in]{Figures/mesh.png}
+%     \caption{Schematic of the truncated computational domain $\Omega = (0,1) \times (0,1)$ and its regular triangulation $\mathcal{T}_h$ with $n=10$ as generated by FreeFEM++. The domain boundary $\partial \Omega$ is partitioned and labeled $1$ through $4$, corresponding respectively to the kinematic subducting slab ($\Gamma_1$), the open boundaries where the analytical solution is enforced ($\Gamma_2$ and $\Gamma_3$), and the rigid, stationary overriding plate ($\Gamma_4$). (Case of $\alpha = \pi / 2.$}
+%     \label{fig:domain_mesh}
+% \end{figure}
+
+% \subsection*{Derivation of Analytical Solution}
+
+% We seek an analytical representation of steady, incompressible, isoviscous Stokes flow within a wedge geometry. In the absence of body forces, the strong form of the momentum equation is given by \eqref{eq:momentum}. Since $\nabla \cdot \nabla  u^\top = \nabla(\nabla \cdot  u) = 0$, combining the momentum equation with the incompressibility constraint reduces the equation to
+% \begin{equation*}
+%      - \frac{1}{2} \nabla^2  u + \nabla p = 0.
+% \end{equation*}
+
+% To eliminate the pressure term and simplify the system, we apply the curl operator ($\nabla \times$) to the entire equation. By the fundamental identity of vector calculus, the curl of any scalar gradient is identically zero ($\nabla \times  \nabla p = 0$). Furthermore, because the dynamic viscosity $\eta$ is constant, the curl and the Laplacian operators commute, yielding:
+% \begin{equation}
+%     \nabla^2 (\nabla \times  u) = 0 \label{eq:stream}
+% \end{equation}
+
+% This demonstrates that the Laplacian of the fluid's vorticity ($\omega = \nabla \times  u$) is zero. Because the flow is two-dimensional and satisfies the incompressibility constraint ($\nabla \cdot  u = \partial_x v_x + \partial_y v_y = 0$), we can satisfy this mass conservation exactly by introducing a scalar stream function $\psi(x,y)$. By defining the velocity components as the orthogonal spatial derivatives of this stream function:
+% \begin{equation}
+%     u = \begin{bmatrix} \partial_y \psi \\ - \partial_x \psi \end{bmatrix}
+% \end{equation}
+% the incompressibility constraint is  fulfilled, since $\partial_x(\partial_y \psi) + \partial_y(-\partial_x \psi) = 0$.
+
+% With this definition established, we evaluate the out-of-plane vorticity. In two dimensions, the curl of the velocity field has only a $z$-component:
+% \begin{equation}
+%     \nabla \times  u = \left( \partial_x v_y - \partial_y  v_x \right) \hat{k}
+% \end{equation}
+
+% Substituting our stream function definitions into this curl operator yields:
+% \begin{equation}
+%     \nabla \times  u = \left( \partial_x\left(-\partial_x \psi\right) - \partial_y \left(\partial_y \psi\right) \right) \hat{k} = - \left( \partial^2_x \psi + \partial^2_y \psi \right) \hat{k}
+% \end{equation}
+
+% Factoring out the negative sign reveals that the term in parentheses is precisely the spatial Laplacian operator ($\nabla^2$). Thus, the vorticity reduces exactly to the negative Laplacian of the stream function ($\nabla \times  u = -\ \psi \hat{k}$). Substituting this relationship back into the vorticity equation yields the governing biharmonic equation for the stream function:
+% \begin{equation}
+%     \nabla^4 \psi =\nabla^2(\nabla^2 \psi) = 0
+% \end{equation}
+
+% To verify the consistency of the formulation, we derive the polar-Cartesian velocity transformation starting from the fundamental definition of the velocity field in terms of the stream function $\psi$ given by \eqref{eq:stream}
+
+% The Cartesian partial derivatives are related to the polar coordinates $r$ and $\theta$ via the chain rule. Given the standard transformations $x = r \cos \theta$ and $y = r \sin \theta$, the spatial derivatives are expressed as:
+% \begin{align}
+%     \partial_x \psi &= \cos \theta \partial_r \psi - \frac{\sin \theta}{r} \partial_\theta \psi \\
+%     \partial_y \psi &= \sin \theta \partial_r \psi + \frac{\cos \theta}{r} \partial_\theta \psi
+% \end{align}
+
+% Substituting these expressions directly into the Cartesian velocity vector yiel :
+% \begin{equation}
+%     v = \begin{bmatrix} 
+%         \sin \theta \partial_r \psi + \frac{\cos \theta}{r} \partial_\theta \psi \\ 
+%         -\left( \cos \theta \partial_r \psi - \frac{\sin \theta}{r} \partial_\theta \psi \right) 
+%     \end{bmatrix}
+% \end{equation}
+
+% By rearranging the terms to group the radial and angular components, we obtain:
+% \begin{equation}
+%     v = \begin{bmatrix} 
+%         \frac{\cos \theta}{r} \partial_\theta \psi + \sin \theta \partial_r \psi \\ 
+%         \frac{\sin \theta}{r} \partial_\theta \psi - \cos \theta \partial_r \psi 
+%     \end{bmatrix}
+% \end{equation}
+
+% This system can be factored into a matrix-vector product, identifying the standard 2D rotation matrix which transforms the internal polar velocity components into the Cartesian frame:
+% \begin{equation}
+%     v = \begin{bmatrix} \cos \theta & -\sin \theta \\ \sin \theta & \cos \theta \end{bmatrix} \begin{bmatrix} \frac{1}{r} \partial_\theta \psi \\ - \partial_r \psi \end{bmatrix}
+% \end{equation}
+
+% This confirms that the Cartesian velocity field is mathematically equivalent to rotating the polar velocity components $v_r = \frac{1}{r} \partial_\theta \psi$ and $v_\theta = -\partial_r \psi$ into the $(x, y)$ coordinate system.
+
+% This confirms that $v_x = \partial_y \psi$ and $v_y = -\partial_x \psi$, a relationship that is easily implemented in FreeFEM++, as shown in Listing \ref{lst:batchelor_cornerflow}.
+
+% \begin{ff}[label=lst:batchelor_cornerflow]{Velocity Components derived from the Stream Function}
+% Sh vvx = dy(psi);
+% Sh vvy = -dx(psi);
+% \end{ff}
+
+% For a general wedge opening angle $\alpha$, the domain is bounded by $0 \le \theta \le \alpha$. The kinematic boundary conditions are prescribed based on the geodynamic configuration:
+% \begin{itemize}
+%     \item \textbf{Lower wall ($\theta = 0$):} The subducting slab moves at a constant speed, $v_r = \mathrm{U}$ and $v_\theta = 0$.
+%     \item \textbf{Upper wall ($\theta = \alpha$):} The overriding plate is rigid and stationary, $v_r = 0, v_\theta = 0$.
+% \end{itemize}
+
+% Equivalently, we can define the boundary $\Gamma := \partial \Omega = \Gamma_1 \cup \Gamma_2 \cup \Gamma_3 \cup \Gamma_4$ with the Dirichlet data:
+% \begin{equation}
+%     u = g := \begin{cases}
+%         (\mathrm{U}, 0)_{r, \theta} & \text{on } \Gamma_1 \\
+%         (\partial_y \psi, -\partial_x \psi) & \text{on } \Gamma_2 \cup \Gamma_3 \\
+%         0 & \text{on } \Gamma_4
+%     \end{cases}
+% \end{equation}
+% where $\psi$ is the exact stream function in Cartesian coordinates.
+
+% Because these conditions specify a uniform radial velocity along the boundaries, the velocity field must be independent of the radial distance $r$. To satisfy this while preserving the correct dimensionality, we assume a separable stream function:
+% \begin{equation}
+%     \psi(r,\theta) = r f(\theta)
+% \end{equation}
+
+% Substituting this ansatz into the biharmonic equation $\nabla^4 \psi = 0$ reduces the PDE to an ordinary differential equation for $f(\theta)$:
+% \begin{equation}
+%     (\mathrm{D}^2 + 1)^2 f = 0, \quad \text{where } \mathrm{D} := \frac{\mathrm{d}}{\mathrm{d}\theta}
+% \end{equation}
+
+% The general solution for $f(\theta)$ is:
+% \begin{equation} \label{eq:general_sol}
+%     f(\theta) = A\cos\theta + B\sin\theta + C\theta\cos\theta + D\theta\sin\theta
+% \end{equation}
+% with the corresponding polar velocity components:
+% \begin{equation}
+%     v_r = \frac{1}{r}\partial_\theta \psi = f'(\theta), \qquad v_\theta = -\partial_r \psi = -f(\theta)
+% \end{equation}
+
+% To determine the integration constants, we apply the boundary constraints. At the \textbf{lower wall ($\theta = 0$)}, the no-penetration condition requires $f(0) = 0$ and the slab velocity requires $f'(0) = \mathrm{U}$. Evaluating Eq. \ref{eq:general_sol} at zero immediately yields $A = 0$, and the derivative condition implies $B + C = \mathrm{U}$, or $B = \mathrm{U} - C$.
+
+% Next, we apply the constraints at the \textbf{upper wall ($\theta = \alpha$)}. The stationary condition requires $f(\alpha) = 0$ and $f'(\alpha) = 0$. Substituting $A=0$ and $B = \mathrm{U} - C$ into these conditions and isolating the knowns produces the following linear system for $C$ and $D$:
+% \begin{equation}
+%     \begin{bmatrix}
+%         \alpha\cos\alpha - \sin\alpha & \alpha\sin\alpha \\
+%         -\alpha\sin\alpha & \sin\alpha + \alpha\cos\alpha
+%     \end{bmatrix}
+%     \begin{bmatrix}
+%         C \\
+%         D
+%     \end{bmatrix}
+%     = 
+%     \begin{bmatrix}
+%         -\mathrm{U}\sin\alpha \\
+%         -\mathrm{U}\cos\alpha
+%     \end{bmatrix}
+% \end{equation}
+
+% Solving this system via Cramer's rule, using the determinant $\Delta = \alpha^2 - \sin^2\alpha$, yields the constants:
+% \begin{equation}
+%     C = -\frac{\mathrm{U}\sin^2\alpha}{\alpha^2 - \sin^2\alpha}, \quad 
+%     D = \frac{\mathrm{U}(\sin\alpha\cos\alpha - \alpha)}{\alpha^2 - \sin^2\alpha}, \quad 
+%     B = \frac{\mathrm{U}\alpha^2}{\alpha^2 - \sin^2\alpha}
+% \end{equation}
+
+% Reassembling $\psi(r,\theta) = r(B\sin\theta + C\theta\cos\theta + D\theta\sin\theta)$ and factoring using trigonometric identities, we arrive at the exact analytical solution:
+% \begin{equation}
+% \boxed{\psi(r,\theta) = \frac{r\mathrm{U}}{\alpha^2-\sin^2 \alpha} \left[ \alpha(\alpha - \theta)\sin\theta - \theta\sin\alpha\sin(\alpha - \theta) \right]}
+%  \label{eq:batchsolution}
+% \end{equation}
+
+% For the specific case of a right-angle wedge ($\alpha = \pi/2$), substituting $\alpha$ reduces the stream function to the classic solution derived by Batchelor (1967):
+% \begin{equation}
+%     \psi(r,\theta) = \frac{r\mathrm{U}}{\frac{\pi^2}{4}-1} \left[ \frac{\pi}{2}\left(\frac{\pi}{2} - \theta\right)\sin\theta - \theta\cos\theta \right] \label{eq:batchright}
+% \end{equation}
+
+% \subsection*{Finite Element Space and Analytical Stream Function}
+
+% \begin{itemize}\itemsep1em
+
+% \noindent Let $\Omega \subseteq \mathbb{R}^n$ be a bounded Lipschitz domain. We establish the following function spaces
+%     \item \textbf{Velocity Space:} 
+%     $X  := \{u \in (H^1(\Omega))^n : u = g \text{ on } \Gamma\}$
+%     % Define $X = (H^1(\Omega))^n$, satisfying Dirichlet boundary conditions: \pause
+%     % \begin{equation*}
+%     %     % H^1_0 (\Omega)  = \{v \in H^1 (\Omega) : v = g \text{ on } \Gamma\}
+%     %      X  := \{u \in (H^1(\Omega))^n : u = g \text{ on } \Gamma\}
+%     % \end{equation*}
+    
+%     \item \textbf{Pressure Space:} $L^2_0(\Omega):= \left\{ q \in L^2(\Omega) : \displaystyle\int_\Omega q  = 0 \right\}$, 
+%     % representing square-integrable functions with a zero mean over the domain to guarantee pressure uniqueness.
+%     % where
+%     % \begin{equation*}
+%     %     L^2_0(\Omega) := \left\{ q \in L^2(\Omega) : \int_\Omega q  = 0 \right\}.
+%     % \end{equation*}
+% \end{itemize}
+% \vspace{1em}
+
+
+% To validate our numerical model, we project an exact analytical solution onto our computational domain, for this example, $\alpha = \dfrac{\pi}{2}$. We first define a scalar finite element space, denoted as $S_h$, over the regular triangulation $\mathcal{T}_h$. This space is constructed using continuous, piecewise quadratic Lagrange polynomials ($\mathbb{P}_2$ elements), such that:
+% \[
+% S_h = \left\{ v \in C^0(\Omega) \; \middle| \; v|_K \in P2_h (K), \forall K \in \mathcal{T}_h \right\}
+% \]
+% This space is declared in FreeFEM++ as shown in Listing \ref{lst:scalar_space}.
+
+% \begin{ff}[label=lst:scalar_space]{Definition of the Scalar Finite Element Space}
+% fespace Sh(Th, P2);
+% \end{ff}
+
+% We then define the analytical stream function, $\psi \in S_h$, which evaluates the exact flow solution at the nodes of our mesh. While the computational implementation utilizes Cartesian coordinates $(x, y)$, the underlying analytical expression is most naturally expressed in polar coordinates $(r, \theta)$, where $r = \sqrt{x^2 + y^2}$ and $\theta = \arctan\left(\dfrac{y}{x}\right)$.
+
+% Let $C$ be a defined geometric scaling constant:
+% \[
+% C = \frac{1}{\frac{\pi^2}{4} - 1}
+% \]
+
+% The stream function $\psi(r, \theta)$ projected onto the finite element space is given by:
+% \begin{align}
+%     \psi(r, \theta) &= C r \mathrm{U} \left( \frac{\pi^2}{4} \sin\theta - \frac{\pi}{2} \theta \sin\theta - \theta \cos\theta \right)
+% \end{align}
+% where $\mathrm{U}$ represents the boundary kinematic velocity magnitude. By assigning this expression to a $\mathbb{P}_2$ finite element function, FreeFEM++ automatically interpolates this exact continuous solution onto our discrete nodal basis, as shown in Listing \ref{lst:stream_function}. 
+
+% \begin{ff}[label=lst:stream_function]{Analytical Stream Function Definition in FreeFEM++}
+% real C = 1.0 / (0.25*pi^2 - 1.0);
+% Sh psi = C*(x^2 + y^2)^0.5*U*(
+%          0.25*pi^2 * sin(atan2(y,x))
+%          - 0.5*pi*atan2(y,x)*sin(atan2(y,x))
+%          - atan2(y,x)*cos(atan2(y,x))
+%       );
+% \end{ff}
+
+
+
+% \subsection*{Derivation of the Mixed Weak Form}
+
+% We consider the spatial domain $\Omega \subset \mathbb{R}^2$ and define the velocity vector field as $u = (u_1, u_2)$. 
+
+
+
+% Define test function spaces: 
+% $$V :=(H^1_0(\Omega))^n,\qquad Q := L^2_0(\Omega)$$
+
+
+
+% The strong form of the incompressible Stokes momentum equation, assuming unit viscosity, is given by:
+% \begin{equation}
+%     -\nabla \cdot \varepsilon(u) + \nabla p = 0
+% \end{equation}
+% where $\varepsilon(u) = \frac{1}{2}(\nabla u + \nabla u^\top)$ is the symmetric strain-rate tensor. To develop the weak form, we multiply by a smooth vector test function $ v = ( v_1, v_2)$ and integrate over $\Omega$:
+% \begin{equation}
+%     \int_\Omega \left[ -\nabla \cdot \varepsilon(u) \right] \cdot  v \,   + \int_\Omega \nabla p \cdot  v \,   = 0
+% \end{equation}
+
+% Applying integration by parts and the divergence theorem, we shift the spatial derivatives onto the test function:
+% \begin{equation}
+%     \int_\Omega \varepsilon(u) : \nabla v 
+%     - \underbrace{\int_{\partial \Omega} v \cdot \left(\varepsilon(u) \hat{n}\right)}_{=0}
+%     - \int_\Omega p (\nabla \cdot v) 
+%     + \underbrace{\int_{\partial \Omega} p(v \cdot \hat{n})}_{=0} = 0
+% \end{equation}
+
+% In this formulation, we assume the boundary integral vanishes, with our choice of test function ($ v = 0$ on $\partial \Omega$). Furthermore, because $\varepsilon(u)$ is a symmetric tensor, its contraction with the gradient $\nabla  v$ is mathematically equivalent to its contraction with the symmetric part of that gradient, $\varepsilon( v)$. This is due to the fact that the double-dot product of a symmetric tensor and an antisymmetric tensor is identically zero. Thus, the momentum equation simplifies to:
+% \begin{equation}
+%     \int_\Omega \varepsilon(u) : \varepsilon( v) \,   - \int_\Omega p (\nabla \cdot  v) \,   = 0
+% \end{equation}
+
+
+
+% To close the mixed system, we enforce the incompressibility constraint $\nabla \cdot u = 0$. Multiplying by a scalar pressure test function $p_t$ and integrating over the domain, we obtain:
+% \begin{equation}
+%     \int_\Omega q (\nabla \cdot u) \,   = 0
+% \end{equation}
+
+
+% For the Batchelor's model, we find $(u, p) \in X \times Q$ such that for all $(v, q) \in V \times Q$:
+% \begin{equation*}
+%      \begin{cases}
+%             \begin{aligned}
+%                 a(u, v) \; +\; &b(v, p) &&= 0 \\
+%         &b(u,q) &&= 0
+%             \end{aligned}
+%         \end{cases}
+% \end{equation*} 
+% where the continuous bilinear forms are defined as:
+% \begin{align*}
+%     a(u, v) = \int_\Omega  \varepsilon(u) : \varepsilon(v),  
+%     \; \;\;\;
+%     b(v, p) = -\int_\Omega p (\nabla \cdot v). 
+% \end{align*}
+
+% % Note that the test space and trial space are not equal. Hence, the Galerkin FEM is not applicable. 
+
+%  {In the presence of non-homogeneous Dirichlet boundary conditions on the boundaries $\Gamma$, the true velocity solution $u$ must belong to the affine trial space defined by:
+% \begin{equation}
+%     V_g = \left\{ v \in [H^1(\Omega)]^2 : v|_{\Gamma} = g \right\}
+% \end{equation}
+% where $g \neq 0$ represents the prescribed boundary velocities (such as the tangential subduction speed on the slab surface). Crucially, $V_g$ is not a closed linear vector subspace because it lacks the zero element ($0 \notin V_g$). Because the classical Galerkin finite element approximation requires the trial space and the test space to be identical linear spaces to ensure well-posedness via the Lax-Milgram theorem, a direct implementation is mathematically invalid \cite{brenner2008mathematical} \cite{quarteroni2010numerical}.}
+
+%  {
+% To restore the symmetric vector space structure required by the Galerkin framework, we apply a boundary homogenization procedure known as the \textit{lifting technique} \cite{ern2013theory}. We invoke the property of the trace operator $\gamma_0$,
+% % $\gamma_0: [H^1(\Omega)]^2 \to [H^{1/2}(\Gamma)]^2$
+%  which guarantees the existence of a continuous lifting function (or extension) $\widetilde{u} \in [H^1(\Omega)]^2$ such that $\gamma_0(\widetilde{u}) = g$. We then decompose the target velocity field $u$ into a homogeneous component $w$ and the fixed lifting extension:
+% \begin{equation}
+%     u = w + \widetilde{u}
+% \end{equation}
+% By substitution, the new unknown function $w$ satisfies $w|_{\Gamma} = 0$, thereby shifting the solution domain into the standard homogeneous Sobolev subspace $V_0 = [H^1_0(\Omega)]^2$. }
+
+% To resolve this, we apply a ``lifting" technique by defining a new variable 
+% $$w := u - \widetilde{u}$$
+% where the lifting function $\widetilde{u}$ is constructed such that:
+% \begin{equation*}
+%         \widetilde{u} = g \text{ on } \Gamma, \;\;\; \nabla \cdot \widetilde{u} = 0\text{ in } \Omega, \;\;\; a(\widetilde{u}, v) = 0  \text{ for all } v \in V 
+% \end{equation*}
+
+% Substituting $u = w + \widetilde{u}$ into the bilinear forms, the known terms vanish. This leads to the fully homogenized weak formulation:
+
+% Find $(w, p) \in V \times Q$ such that
+% \begin{equation*}
+%      \begin{cases}
+%             \begin{aligned}
+%                 a(w, v) \; +\; &b(v, p) &&= 0 \\
+%         &b(w,q) &&= 0
+%             \end{aligned}
+%         \end{cases}
+% \end{equation*}
+% for all $(v, q) \in V \times Q$.
+
+
+%  {
+% When this decomposition is substituted into the bilinear form of our variational formulation, $a(u,v)$, the linearity of the operator allows us to isolate the lifting function and shift it to the right-hand side of the equation:
+% \begin{equation}
+%     a(w, v) = F(v) - a(\widetilde{u}, v) \quad \forall v \in V_0
+% \end{equation}
+% This formulation represents the critical mathematical bridge required before discretization: both the trial unknown $w$ and the test functions $v$ now belong to the identical linear Hilbert space $V_0$. In the practical implementation within FreeFEM++, this lifting is handled implicitly during the assembly of the global stiffness matrix by modifying the linear system's right-hand side load vector at the boundary degrees of freedom, guaranteeing a stable and unique solution \cite{quarteroni2010numerical}.}
+
+
+% \subsection*{Discretization and Matrix Assembly}
+
+% Define the finite-dimensional subspaces
+% \begin{eqnarray*}
+%     V_h := V \cap \mathbb{P}_2\qquad 
+%     Q_h:= Q \cap \mathbb{P}_1.
+% \end{eqnarray*}
+% Let $\{\varphi_i\}_{i=1}^N\subset V_h$ and $\{\lambda_i\}_{i=1}^N\subset Q_h$  be their respective continuous quadratic and linear basis functions.
+
+% We utilize the \textbf{Galerkin finite element method} to approximate the solution to the weak formulation.
+
+% The discrete variational problem reads: Find $(w,p) \in V_h \times Q_h$ such that 
+%     \begin{equation*}
+%         \begin{cases}
+%             \begin{aligned}
+%                 a(w, v_h) \; +\; &b(v_h, p) &&= 0 \\
+%         &b(w,q_h) &&= 0
+%             \end{aligned}
+%         \end{cases}
+%     \end{equation*}
+% for all $(v_h, q_h) \in V_h \times Q_h$.
+
+% To construct the discrete finite element system, the continuous velocity and pressure field  are approximated using distinct functional spaces to ensure numerical stability and satisfy the LBB (inf-sup) condition. As discussed in previous sections, we employ the Taylor-Hood ($\mathbb{P}_2$-$\mathbb{P}_1$) mixed element pair. The trial functions for velocity ($w$) and pressure ($p$) take the form:
+
+% Then, the trial functions for velocity (${w}$) and pressure (${p}$) take the form:
+% $$w = \sum_{i=1}^N \bar{w}_i\varphi_i\qquad 
+% p  = \sum_{i=1}^N \bar{p}_i\lambda_i$$
+% % \begin{align}
+% %     u  &= \sum_j \varphi_j u_j, \\
+% %     p  &= \sum_j \lambda_j p_j,
+% % \end{align} \pause
+% where $\bar{w}_i$ and $\bar{p}_i$ denotes the unknown velocity $w$ and pressure $p$ at node $i$ of $\mathcal{T}_h$, respectively.
+
+% As we can see in Listing \ref{code:fespaces}, we define the Taylor-Hood elements for our velocity and pressure spaces.
+
+% \begin{ff}[label=code:fespaces]{Defining the Taylor-Hood Finite Element Spaces}
+% // Finite Element Spaces
+% fespace Vh(Th, [P2, P2]);   // Taylor-Hood Velocity
+% fespace Ph(Th, P1);         // Taylor-Hood Pressure
+% \end{ff}
+
+% Taking $(v_h,q_h)=(\varphi_j,\lambda_j)\in V_h\times Q_h$ in the discrete variational problem, we have:
+% $$\begin{cases}
+% \begin{aligned}
+% a(w, \varphi_j) \; +\; &b(\varphi_j, p) &&= 0 \\
+% &b(w,\lambda_j) &&= 0
+%     \end{aligned}
+% \end{cases}, \;\;\; j=1,\ldots,N$$
+% Hence, for $j=1,\ldots,N$.
+% $$\begin{cases}
+% \begin{aligned}
+% \sum_{i=1}^N \bar{w}_i a(\varphi_i, \varphi_j) \; +\; & \sum_{i=1}^N \bar{p}_i b(\varphi_j, \lambda_i) = 0 \\
+% & \sum_{i=1}^N \bar{w}_i b(\varphi_i,\lambda_j) = 0
+%     \end{aligned}
+% \end{cases}$$
+
+
+% Let $\bar{w} := \begin{bmatrix}
+%     \bar{w}_1 & \cdots & \bar{w}_N
+% \end{bmatrix}^\top$, $\bar{p} := \begin{bmatrix}
+%     \bar{p}_1 & \ldots & \bar{p}_N
+% \end{bmatrix}^\top \in \mathbb{R}^N$.
+% This yields the linear system:
+% \begin{equation*}
+%     \begin{bmatrix} {A} & {B^\top} \\ {B} & {0} \end{bmatrix} \begin{bmatrix} \bar{w} \\ \bar{p} \end{bmatrix} = \begin{bmatrix} 0 \\ {0} \end{bmatrix} \label{eq:saddle_point_system}
+% \end{equation*}
+% where $A=[a_{ij}]\in \mathbb{R}^{N\times N}$ and $B=[b_{ij}]\in \mathbb{R}^{N\times N}$ with
+% $$ a_{ij} = a(\varphi_i, \varphi_j)\qquad 
+% b_{ij} = b(\varphi_i,\lambda_j).$$
+
+
+% The global solution vector $[\bar{w}\;\; \bar{p}]^\top$ contains the combined velocity and pressure degrees of freedom. This block assembly process is translated directly into FreeFEM++ as shown in Listing \ref{code:block_assembly}.
+
+% \begin{ff}[label=code:block_assembly]{Variational Forms and Block Matrix Assembly for the Stokes System}
+% // Variational Forms
+% varf varA([vx, vy], [wx, wy]) =
+%     int2d(Th)(
+%          dx(wx)*dx(vx) + dy(wy)*dy(vy)
+%        + ((dy(wx) + dx(wy))*(dy(vx) + dx(vy)))/2
+%     )
+%     + on(4, vx=0, vy=0)            // Left: Rigid
+%     + on(1, vx=U, vy=0)            // Bottom: Slab (moving)
+%     + on(2, vx=vvx, vy=vvy)        // Right: Analytic
+%     + on(3, vx=vvx, vy=vvy);       // Top: Analytic
+
+% varf varBT([p], [w1, w2]) 
+%     = int2d(Th)( 
+%         - (dx(w1) + dy(w2)) * p
+%     );
+
+% varf varB([u1, u2], [pt]) 
+%     = int2d(Th)( 
+%         - (dx(u1) + dy(u2)) * pt
+% );
+
+% // Matrix Assembly
+% matrix A = varA(Vh, Vh);
+% matrix BT = varBT(Ph, Vh);
+% matrix B = varB(Vh, Ph);
+
+% real[int] rhsV = varK(0, Vh);
+
+% int NV = Vh.ndof;
+% int NP = Ph.ndof;
+
+% // Assemble the block system 
+% matrix S = [ [A, BT],
+%              [B, 0] ];
+% \end{ff}
+
+% By solving this global matrix system, we obtain the numerical velocity and pressure field  throughout the domain. To recover $u\in X$, we solve $u = w + \widetilde{u}$. 
+
+%  {The satisfaction of the LBB condition by the $\mathbb{P}_2$-$\mathbb{P}_1$ pair directly impacts the algebraic properties of the saddle-point linear system presented in Eq.~\ref{eq:saddle_point_system}. The matrix block $B^\top$ represents the discrete gradient operator, while $B$ represents the discrete divergence operator. If a non-conforming pair such as $\mathbb{P}_1$-$\mathbb{P}_1$ were utilized without stabilization, $\ker(B^\top)$ would contain spurious, non-zero high-frequency pressure modes (commonly referred to as "checkerboard instabilities"), rendering the global block matrix singular and non-invertible.}
+%  {
+% Because the Taylor-Hood discretization satisfies the LBB condition, the kernel of the discrete gradient operator is restricted strictly to the physical null-space, $\ker(B^\top) = \mathbb{R}$ (the space of constant hydrostatic pressures). Consequently, upon enforcing a zero-average pressure uniqueness constraint ($\int_\Omega p_h  = 0$), the discrete gradient matrix achieves full column rank. This directly ensures that the associated Schur complement matrix, $S = B A^{-1} B^\top$, is symmetric and strictly positive-definite. Thus, the LBB condition serves as a mathematical guarantee that the global saddle-point system is well-conditioned, non-singular, and yields a uniquely stable numerical solution free of unphysical pressure oscillations.}
+
+% Figure \ref{fig:cornerflow_result} visualizes the resulting steady-state velocity vector field and magnitude for a right-angle wedge geometry ($\alpha = \pi/2$) driven by a normalized subducting slab velocity of $\mathrm{U} = 1$. The numerical solution successfully captures the characteristic corner-flow circulation, with fluid being drawn downward along the moving slab boundary and flowing inward from the right boundary to satisfy mass conservation.
+
+% \begin{figure}[htbp]
+%     \centering
+%     \includegraphics[width=3.5in]{Figures/batchelorrr-01.png}
+%     \caption{Numerical solution of Batchelor's Cornerflow Model for a mantle wedge with opening angle $\alpha = \pi/2$ and boundary velocity $\mathrm{U}=1$. The streamlines and vector arrows illustrate the circulating corner flow induced by the subducting slab (left boundary), while the color map indicates the spatial distribution of the velocity magnitude ($|v|$). Check Listing \ref{lst:batchelor_cornerflow}.}
+%     \label{fig:cornerflow_result}
+% \end{figure}
+
+
+
+% \section{Bachelor's Model on Varying Wedge Angle}
+
+
+% To accurately capture the complexities of the mantle wedge domain, including the potentially curved boundaries and corner singularities, we utilize an isoparametric finite element formulation. The computational domain is discretized using reference element transformations to map to physical space. For triangular meshes, we employ affine mappings from a standard straight-edged reference triangle to a general 3-node element for linear ($\mathbb{P}_1$) interpolations. To support higher-order quadratic ($\mathbb{P}_2$) interpolations and conform to non-linear geometric constraints, we utilize mappings from a 6-node reference triangle to a curved 6-node physical element.
+
+% To further investigate the versatility and robustness of our numerical implementation, we evaluate the Batchelor cornerflow model under varying geometric constraints. In all simulations, the flow is driven entirely by a constant kinematic subducting slab velocity of $\mathrm{U} = 1$.
+
+% \subsubsection*{Right-Angle Wedge Baseline ($\alpha = \pi/2$)}
+% We first establish a baseline scenario featuring an orthogonal corner geometry. As illustrated in Figure \ref{fig:cornerflow_result}, the streamlines and directional arrows clearly depict the primary circulating corner flow induced by the downward motion of the subducting slab along the left boundary. The spatial distribution of the velocity magnitude indicates that the fastest flow is concentrated directly adjacent to the subducting slab, with the return flow velocity gradually decaying toward the top boundary and the wedge interior. The fluid makes a smooth, continuous turn at the apex to feed the return flow.
+
+% % domain is a square discretized into how many triangles/finite elements before results, after discretization sabihin na sinolve
+
+% %  same sa figure 4.3, para makita na ibat iba number of triangles
+
+% %  sa 3d same na ilagay tetrahedra 
+
+% % mention about adaptive mesh 
+
+% \begin{figure}[htbp]
+%     \centering
+%     \includegraphics[width=1\textwidth]{Figures/twowedge-06.png}
+%     \vspace{-2em}
+%     \caption{2D numerical solutions of the Batchelor cornerflow model rendered in ParaView. The colormap denotes the velocity magnitude ($|v|$), overlaid with white streamlines and directional arrows. (a) Flow in a wide mantle wedge with $\alpha = 3\pi/4$. (b) Flow in an acute mantle wedge with $\alpha = \pi/4$. Both cases are driven by a constant subducting slab velocity $\mathrm{U} = 1$. Check Listing \ref{lst:batchelor_cornerflow}.}
+%     \label{fig:corner_flow_2d}
+% \end{figure}
+
+% \subsubsection*{Acute vs. Wide Wedge Geometries}
+% Figure \ref{fig:corner_flow_2d} visualizes the computed velocity magnitude and streamlines for two distinct mantle wedge angles: a wide wedge with $\alpha = 3\pi/4$ (Figure \ref{fig:corner_flow_2d}a) and an acute wedge with $\alpha = \pi/4$ (Figure \ref{fig:corner_flow_2d}b). The numerical solution successfully captures the primary physical characteristics of the analytical model. In both scenarios, the streamlines smoothly trace the descent of the fluid along the subducting slab and its subsequent upward return flow, validating the accuracy of our finite element Stokes solver in handling highly localized corner dynamics. 
+
+% Breaking down the specific kinematics across these geometries reveals striking geometric controls on the internal circulation:
+
+% When the wedge geometry is restricted to an acute opening angle ($\alpha = \pi/4$), the narrow wedge exhibits tightly constrained flow lines, forcing steeper velocity gradients and higher fluid shear near the corner tip. The streamlines in this configuration are densely packed within the narrow cavity, forcing the return flow to execute a sharp, restricted turn at the corner apex. Furthermore, the region of elevated velocity magnitude is narrowly confined to the immediate vicinity of the boundaries, rapidly dropping off toward the center of the restricted wedge space.
+
+% Conversely, in the broader wedge ($\alpha = 3\pi/4$), the induced convective flow experiences a wider region of entrainment, resulting in a more gradual velocity transition within the interior. Expanding the wedge to an obtuse angle produces a much broader and deeper circulation pattern where streamlines form large, sweeping arcs. This indicates an uninhibited return flow where the zone of high-velocity flow penetrates significantly deeper into the bulk interior of the wedge.
+
+% \subsubsection*{Comparison of Wedge Kinematics}
+
+
+% The numerical results demonstrate a clear progression in flow behavior as a function of the opening angle. Narrow, acute wedges physically compress the streamlines and promote intense dynamic pressure gradients and shear near the trench. As the angle increases to right and obtuse configurations, the geometrical constraints are relaxed, allowing the induced flow to develop broad trajectories that entrain a larger volume of the interior domain. These distinct kinematic features are summarized in Table \ref{tab:flow_comparison}.
+
+% \begin{table}[hbt!]
+% \centering
+% \caption{Comparison of cornerflow kinematics across varying mantle-wedge angles.}
+% \label{tab:flow_comparison}
+% \renewcommand{\arraystretch}{1.3}
+% \begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}p{4cm} >{\raggedright\arraybackslash}p{4cm}}
+% \hline
+% \textbf{Wedge Angle ($\alpha$)} & \textbf{Flow Regime} & \textbf{Streamline Behavior} & \textbf{Velocity Distribution} \\
+% \hline
+% Acute ($\pi/4$) & Constricted and highly compressed & Densely packed with a sharp, restricted turn at the apex & High velocity strictly confined near the boundaries; rapid inward decay; high fluid shear near the tip \\
+% Right ($\pi/2$) & Intermediate, smooth corner flow & Continuous, smooth turn at the apex feeding the return flow & Fast flow near the slab, gradual decay toward the bulk wedge interior \\
+% Obtuse ($3\pi/4$) & Broad and uninhibited entrainment & Large, sweeping arcs with minimal geometric impedance & High-velocity zone penetrates deeply into the bulk interior of the wedge; gradual transition \\
+% \hline
+% \end{tabular}
+% \end{table}
+
+
+
+
+
+
+
+% \subsection*{Error Analysis and Numerical Validation}
+
+% While visual comparisons of the velocity field confirm the qualitative accuracy of the model, a rigorous quantitative validation is required. To evaluate the accuracy of our finite element approximation, we compute the $L^2$-norm of the error between the numerical velocity field $v^h = (v_x, v_y)$ and the exact analytical Batchelor solution $v = (v_{vx}, v_{vy})$. 
+
+% The absolute $L^2$ error is defined as:
+% $$
+% E_{L^2} = \sqrt{ \int_{\Omega} \left( (v_x - v_{vx})^2 + (v_y - v_{vy})^2 \right) }
+% $$
+
+% To account for the magnitude of the velocity field at different scaling parameters, we normalize this value to find the relative $L^2$ error:
+% $$
+% \text{Relative Error} = \frac{E_{L^2}}{\sqrt{ \int_{\Omega} (v_{vx}^2 + v_{vy}^2)  }}
+% $$
+
+% This integration is handled natively within FreeFEM++ by utilizing the \texttt{int2d} command over the triangulated mesh $\mathcal{T}_h$, as demonstrated in Listing \ref{lst:error_analysis}. 
+
+% \begin{ff}[label=lst:error_analysis]{Computation of the $L^2$ Velocity Error Norm}
+% // Compute the L2 norm of the analytical velocity
+% real L2normAnalytic = sqrt( int2d(Th)( vvx^2 + vvy^2 ) );
+
+% // Compute the absolute L2 error
+% real L2errorV = sqrt( int2d(Th)( (vx - vvx)^2 + (vy - vvy)^2 ) );
+
+% // Compute the relative L2 error
+% real RelL2errorV = L2errorV / L2normAnalytic;
+% \end{ff}
+
+% By systematically varying the mesh resolution ($h$) and the wedge angle ($\alpha$), we can extract these error norms to perform a spatial convergence study, thereby validating the robustness of our Stokes solver for both acute and obtuse subduction geometries.
+
+% \begin{table}[htpb]
+%     \centering
+%     \caption{Numerical error analysis of the velocity field compared to the Batchelor analytical solution for varying wedge angles ($\alpha$) with mesh size $n=40$.}
+%     \label{tab:error_analysis}
+%     \begin{tabular}{lccc}
+%         \toprule
+%         \textbf{$\alpha$} & \textbf{Degrees of Freedom} & \textbf{Absolute $L^2$ Error} & \textbf{Relative $L^2$ Error} \\
+%         \midrule
+%         $\pi/4$   & 12351  & 0.00876533 & 0.0349518 \\
+%         $\pi/2$   & 17449 & 0.00746545 & 0.0183470 \\
+%         $3\pi/4$  & 13174 & 0.00616205 & 0.0106247 \\
+%         \bottomrule
+%     \end{tabular}
+% \end{table}
+
+% %insert image of mantle wedge (acute), identify license from journal
+% %insert caption, the image is licensed under ***
+
+% %3d image
+
+% %https://doc.freefem.org/documentation/mesh-generation.html - image 96 instruction for uploading images
+
+
+
+
+
+
+
+% %freefem picture with observed wedge or based on papers
+% %2D then 3D
+
+
+% \section{In Philippine Subduction Zone}
+
+% This section exten  the numerical framework from the idealized two-dimensional cross sections analyzed in previous sections into a 2D mantle flow simulation from the construction of a computational mesh capable of conforming to the highly irregular, curvilinear geometry of the subducting Philippine Sea Plate. Lastly, we construct the mesh necessary for modeling the 3D simulation of Philippine subduction zone.
+
+% \begin{figure}
+%     \centering
+%     \includegraphics[width=0.3\linewidth]{Figures/phsubductionzone.jpeg}
+%     \caption{From \cite{HayesEtAl2018} Slab2 models in the region surrounding the Philippines.
+% Here, five slabs (the Manila, Philippine, Cotabato, Halmahera, and Sulawesi slabs, from north to south) interact with one another. }
+%     \label{fig:phsubzones}
+% \end{figure}
+
+% To provide a geologically realistic application of our 2D geodynamic framework, we extended the implementation of Batchelor's cornerflow model to a specific cross-section of the Philippine Sea Plate (PH slab) as seen in Figure \ref{fig:phsubzones}. While the idealized Batchelor cornerflow formulations presented in the main text provide foundational insights into mantle wedge kinematics, natural subduction zones exhibit significant geometric complexities. To demonstrate the adaptability of our finite element Stokes solver to realistic geophysical domains, we constructed a 2D computational mesh mimicking a true cross-section of the PH slab. The irregular geometric boundaries and depth profiles for this domain were derived directly from empirical United States Geological Survey (USGS) slab models.
+
+% Using the shapefile provided by USGS, the realistic domain for the mantle-wedge can be constucted using the finite element methodologies from the previous discussions in the paper. As visualized in Figure \ref{fig:ph_slab_2d}, the governing Batchelor cornerflow formulations successfully resolve the non-linear mantle kinematics induced by this complex natural boundary. The numerically computed solution demonstrates dynamic streamlines that tightly conform to the variable dip and curvature of the slab interface, with the velocity magnitude field decaying progressively from the highly sheared boundary layer into the broader mantle wedge interior. This realistic case provides a robust benchmark, confirming that the analytical principles of cornerflow remain applicable and mathematically stable when subjected to irregular, empirical geometric constraints.
+
+% Figure \ref{fig:ph_slab_appendix} illustrates the computed velocity magnitude and streamline distribution for a localized segment of this geologically realistic domain. Unlike the perfectly straight boundaries of the analytical wedge models, the subducting slab interface here exhibits natural curvature, varying dip angles, and surface rugosity. Our finite element formulation successfully resolves the complex flow perturbations and localized shear zones induced by these geometric irregularities. The streamline traces demonstrate how the mantle flow conforms to the undulating boundary, with velocity magnitudes peaking directly adjacent to the descending plate before decaying into the wedge interior.
+
+% \begin{figure}[hbt!]
+%     \centering
+%     \includegraphics[width=0.4\textwidth]{Figures/realslab-07.png}
+%     \caption{Numerical solution of the mantle wedge cornerflow driven by a realistic 2D cross-section of the Philippine Sea Plate. Check Listing \ref{lst:batchelor_2dphslab}.}
+%     \label{fig:ph_slab_2d}
+% \end{figure}
+
+
+
+% While Figure \ref{fig:transformation} depicts these transformations in two dimensions for visual clarity, our goal is to extend these exact principles to 3D tetrahedral and hexahedral volumes. By mapping reference polyhedra to curved physical domains, we construct a robust volumetric mesh that accurately represents the complex spatial geometry of the Philippine subduction zone.
+
+
+
+
+
+
+
+
+
+% Extending this validation, we also constructed a fully three-dimensional analogue of the Batchelor cornerflow problem to test the scalability of our code. Transitioning from the two-dimensional cross-sections analyzed in previous chapters, this section exten  our numerical framework into a fully three-dimensional domain. A fundamental prerequisite for accurate 3D mantle flow simulation is the construction of a computational mesh based on tetrahedra (instead of triangles, see Figure \ref{fig:tetra_elements})  capable of conforming to the highly irregular, curvilinear geometry of the subducting Philippine Sea Plate. 
+
+
+% \begin{figure}[hbt!]
+%     \centering
+%     \begin{tikzpicture}[
+%         solid node/.style={circle, draw=black, fill=black, minimum size=5pt, inner sep=0pt},
+%         open node/.style={circle, draw=black, fill=white, minimum size=5pt, inner sep=0pt}
+%     ]
+
+%     % ---------- (a) P1 Element ----------
+%     \begin{scope}[xshift=0cm]
+%         % Base Coordinates
+%         \coordinate (T) at (-1.5, 3.5); % Top
+%         \coordinate (L) at (-1.5, 0);   % Left
+%         \coordinate (R) at (2.5, 0);    % Right
+%         \coordinate (B) at (0.5, -1.5); % Bottom-Front
+
+%         % Edges
+%         \draw[dashed] (L) -- (R);
+%         \draw (T) -- (L);
+%         \draw (T) -- (R);
+%         \draw (T) -- (B);
+%         \draw (L) -- (B);
+%         \draw (R) -- (B);
+
+%         % Vertices
+%         \node[solid node] at (T) {};
+%         \node[solid node] at (L) {};
+%         \node[solid node] at (R) {};
+%         \node[solid node] at (B) {};
+        
+%         % Label
+%         \node at (0.5, -2.5) {(a) $\mathbb{P}_1$};
+%     \end{scope}
+
+%     % ---------- (b) P2 Element ----------
+%     \begin{scope}[xshift=5.5cm]
+%         \coordinate (T) at (-1.5, 3.5);
+%         \coordinate (L) at (-1.5, 0);
+%         \coordinate (R) at (2.5, 0);
+%         \coordinate (B) at (0.5, -1.5);
+
+%         % Edges
+%         \draw[dashed] (L) -- (R);
+%         \draw (T) -- (L);
+%         \draw (T) -- (R);
+%         \draw (T) -- (B);
+%         \draw (L) -- (B);
+%         \draw (R) -- (B);
+
+%         % Vertices
+%         \node[solid node] at (T) {};
+%         \node[solid node] at (L) {};
+%         \node[solid node] at (R) {};
+%         \node[solid node] at (B) {};
+        
+%         % Edge Midpoints
+%         \node[solid node] at ($ (T)!0.5!(L) $) {};
+%         \node[solid node] at ($ (T)!0.5!(R) $) {};
+%         \node[solid node] at ($ (T)!0.5!(B) $) {};
+%         \node[solid node] at ($ (L)!0.5!(B) $) {};
+%         \node[solid node] at ($ (R)!0.5!(B) $) {};
+        
+%         % Hidden Edge Midpoint
+%         \node[open node] at ($ (L)!0.5!(R) $) {};
+        
+%         % Label
+%         \node at (0.5, -2.5) {(b) $\mathbb{P}_2$};
+%     \end{scope}
+
+%     % ---------- (c) P3 Element ----------
+%     \begin{scope}[xshift=11cm]
+%         \coordinate (T) at (-1.5, 3.5);
+%         \coordinate (L) at (-1.5, 0);
+%         \coordinate (R) at (2.5, 0);
+%         \coordinate (B) at (0.5, -1.5);
+
+%         % Edges
+%         \draw[dashed] (L) -- (R);
+%         \draw (T) -- (L);
+%         \draw (T) -- (R);
+%         \draw (T) -- (B);
+%         \draw (L) -- (B);
+%         \draw (R) -- (B);
+
+%         % Vertices
+%         \node[solid node] at (T) {};
+%         \node[solid node] at (L) {};
+%         \node[solid node] at (R) {};
+%         \node[solid node] at (B) {};
+        
+%         % Edge 1/3 and 2/3 points
+%         \node[solid node] at ($ (T)!1/3!(L) $) {};
+%         \node[solid node] at ($ (T)!2/3!(L) $) {};
+        
+%         \node[solid node] at ($ (T)!1/3!(R) $) {};
+%         \node[solid node] at ($ (T)!2/3!(R) $) {};
+        
+%         \node[solid node] at ($ (T)!1/3!(B) $) {};
+%         \node[solid node] at ($ (T)!2/3!(B) $) {};
+        
+%         \node[solid node] at ($ (L)!1/3!(B) $) {};
+%         \node[solid node] at ($ (L)!2/3!(B) $) {};
+        
+%         \node[solid node] at ($ (R)!1/3!(B) $) {};
+%         \node[solid node] at ($ (R)!2/3!(B) $) {};
+        
+%         % Hidden Edge Points
+%         \node[open node] at ($ (L)!1/3!(R) $) {};
+%         \node[open node] at ($ (L)!2/3!(R) $) {};
+        
+%         % Face Centers (Barycentric interpolation)
+%         % Back Face (L, R, T) - hidden
+%         \node[open node] at (barycentric cs:L=1,R=1,T=1) {};
+        
+%         % Bottom Face (L, R, B) - hidden
+%         \node[open node] at (barycentric cs:L=1,R=1,B=1) {};
+        
+%         % Left-Front Face (L, T, B) - visible
+%         \node[solid node] at (barycentric cs:L=1,T=1,B=1) {};
+        
+%         % Right-Front Face (R, T, B) - visible
+%         \node[solid node] at (barycentric cs:R=1,T=1,B=1) {};
+        
+%         % Label
+%         \node at (0.5, -2.5) {(c) $\mathbb{P}_3$};
+%     \end{scope}
+
+%     \end{tikzpicture}
+%     \caption{Nodal placement for tetrahedral finite elements: (a) linear $\mathbb{P}_1$, (b) quadratic $\mathbb{P}_2$, and (c) cubic $\mathbb{P}_3$. Solid nodes indicate degrees of freedom on visible edges and faces, while open nodes denote degrees of freedom on hidden boundaries.}
+%     \label{fig:tetra_elements}
+% \end{figure}
+
+% \begin{figure}[htbp]
+%     \centering
+%     \includegraphics[width=0.6\textwidth]{Figures/batchelor3d.png}
+%     \caption{3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = \pi/2$ and $\mathrm{U} = 1$. The volumetric colormap represents the velocity magnitude ($|v|$), while the arrows indicate the direction of the mantle entrainment and return flow. Check listing \ref{lst:batchelor_block}.}
+%     \label{fig:corner_flow_3d}
+% \end{figure}
+
+%  Figure \ref{fig:corner_flow_3d} illustrates the 3D velocity vector field and magnitude for an orthogonal wedge ($\alpha = \pi/2$), similarly driven by a basal boundary moving at $\mathrm{U}=1$. The moving slab steadily entrains the adjacent viscous fluid, inducing a characteristic 3D convective roll within the domain. Similarly, Figures \ref{fig:3dwedge}  are simulations for $\alpha = \dfrac{\pi}{4}$. Visualizing this volumetric flow confirms that the expected 2D cross-sectional velocity profiles are perfectly preserved along the invariant strike axis. The seamless integration of the velocity vectors and pressure field in this geometry demonstrates the robust capability of our mixed Taylor-Hood ($\mathbb{P}_2$-$\mathbb{P}_1$) formulation when applied to larger, fully three-dimensional spatial domains.
+
+
+
+
+
+
+
+% The construction of the three-dimensional computational domain for geodynamic modeling begins with the accurate definition of the subducting slab geometry, as illustrated in Figure \ref{fig:ph_mesh}. First, the surface geometry of the subducting plate is obtained from empirical global datasets such as USGS Slab2.0 and imported into ParaView for visualization and surface mesh refinement. Subsequently, this refined surface is used as a constrained boundary within a larger bounding box that defines the overall computational domain. A volumetric mesh, typically composed of tetrahedral elements, is then generated to discretize the entire region, including the mantle wedge, overriding plate, and subducting lithosphere surrounding the slab surface. To efficiently resolve the high-velocity and pressure gradients expected in the corner flow and slab-wedge interface, a variable element size distribution is employed, with a higher mesh density near the slab surface and a coarser discretization further away. This volumetric mesh serves as the geometric basis for the geodynamic finite element simulations.
+
+% \begin{figure}
+%     \centering
+%     \includegraphics[width=0.7\linewidth]{Figures/wedgeded-14.png}
+%     \caption{3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = \pi/4$ and $\mathrm{U} = 1$. Check listing \ref{lst:batchelor_3d}. }
+%     \label{fig:3dwedge}
+% \end{figure}
+
+% \begin{figure}
+%     \centering
+%     \includegraphics[width=0.5\linewidth]{Figures/slabph-15.png}
+%     \caption{Three-dimensional surface visualization of the complete Philippine Sea Plate subducting slab geometry, derived from the USGS Slab2 shapefile dataset. The superimposed white wireframe bounding box delineates the localized sub-region that was selectively extracted to define the constrained boundaries of the 3D computational domain for subsequent volumetric meshing and finite element simulation.}
+%     \label{fig:placeholder}
+% \end{figure}
+
+% \begin{figure}[htbp]
+%     \centering
+%     \includegraphics[width=0.6\textwidth]{Figures/final-Fusion2.png}
+%     \caption{Computational domain for the 3D subduction wedge model. Wireframe visualization of the unstructured tetrahedral finite element mesh representing the sliced Philippine (PH) slab geometry. }
+%     \label{fig:ph_mesh}
+% \end{figure}
+
+
+
+
+
+% Specifically, the unstructured tetrahedral mesh for the sliced Philippine (PH) slab model was generated using the open-source 3D finite element mesh generator, Gmsh, as depicted in Figure \ref{fig:ph_mesh}. During this mesh generation process, distinct physical surface groups were explicitly tagged to properly assign the necessary boundary conditions for the geodynamic system. These structural boundaries include the kinematically driven subducting slab interface, the stationary overriding lithosphere (top lid), the distal back-arc active inflow wall, and the unconstrained bottom boundary allowing for free fluid outflow. 
+
+% Once the computational domain and its boundaries were established, the mesh was imported into a finite element solver (FreeFEM) to solve the 3D steady-state Stokes equations, which govern the deformation of the highly viscous mantle. To analyze the kinematics of the system, the computed velocity and pressure field were exported in VTK format and visualized utilizing ParaView (Figure \ref{fig:mantle_flow}). As demonstrated in the ParaView renderings, the visualization effectively captures the complex 3D velocity vector field, denoted by the white directional arrows, while the scalar color map illustrates the distribution of velocity magnitudes. This detailed post-processing clearly delineates the classical mantle corner flow regime: viscous mantle material is actively drawn into the domain from the distal back-arc boundary, transported horizontally toward the wedge apex, and subsequently dragged downward by the kinematic traction of the subducting slab before freely exiting through the bottom of the computational domain.
+
+% \begin{figure}[htbp]
+%     \centering
+%     \includegraphics[width=0.6\textwidth]{Figures/finalmodel.png}
+%     \caption{Simulated mantle-wedge flow utilizing a sliced Philippine (PH) slab mantle wedge geometry. Arrows denote the 3D velocity vector field, illustrating the classic corner flow circulation.}
+%     \label{fig:mantle_flow}
+% \end{figure}
+
+
+
+
+
+
+
+% % \begin{figure}
+% %     \centering
+% %     \includegraphics[width=0.7\linewidth]{Figures/trapezoid.png}
+% %     \caption{3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = 3\pi/4$ and $\mathrm{U} = 1$. Check listing \ref{lst:batchelor_3dangled}. }
+% %     \label{fig:trapezoid}
+% % \end{figure}
+
+
+
+
+
+
+\chapter{FEM Approximation and Results}
+\label{chap:compiling}
+
+This chapter establishes the mathematical and numerical frameworks utilized to simulate the thermo-mechanical structure of subduction zones. Starting from the fundamental conservation laws of mass, momentum, and energy, we systematically derive the governing nondimensional equations. To build a comprehensive understanding of the physical mechanisms at play (such as diffusion, advection, and buoyancy) we analyze these processes progressively. 
+Throughout the chapter, we detail the derivations and finite element implementations for the model.
+
+
+
+
+
+% To solve the Stokes equations using 
+%  {FEM}, the strong form must be recast into a weak (or variational) formulation. Let $V_h,Q_h$ be the finite dimensional subspaces of $V,Q$, respectively. Assuming standard Dirichlet boundary conditions where $ u = g$ on the boundary $\partial \Omega$, we introduce a velocity test function $ v \in V_{h}$ and a pressure test function $q \in Q_h$. 
+
+% By discretizing this variational system with a compatible Taylor-Hood finite element pair, we ensure numerical stability and prevent the emergence of incorrect pressure modes, allowing the system to be solved algebraically.
+
+
+
+\section{Computational Domain and Spatial Discretization}
+
+Because standard numerical frameworks cannot compute over a semi-infinite domain as described by \ref{fig:semi-infinite}, the continuous Stokes problem is discretized over a truncated domain within the unit square as seen in \ref{fig:truncated}. For the case $\alpha= \pi/2$, the computational domain $\Omega$, is defined as a standard two-dimensional unit square, such that $\Omega = (0, 1) \times (0, 1) \subset \mathbb{R}^2$.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.5\linewidth]{Figures/domain-12.png}
+    \caption[Truncated spatial boundary for the 2D finite element approximation.]{The computational unit square domain $\Omega \subseteq (0, 1) \times (0, 1)$ representing the truncated spatial boundary for the 2D finite element approximation.}
+    \label{fig:truncated}
+\end{figure}
+
+To perform the finite element analysis, the continuous domain $\Omega$ is discretized into a structured, regular triangulation, $\mathcal{T}_h$. The spatial domain is uniformly partitioned into $n \in \mathbb{N}$ segments along both the horizontal ($x$) and vertical ($y$) axes. This uniform partitioning generates a regular grid of $n \times n$ sub-rectangles. Each sub-rectangle is subsequently bisected along its diagonal to form two triangular elements, resulting in a continuous mesh suitable for the $\mathbb{P}_2$ finite element space. To facilitate the application of specific boundary conditions, the global boundary of the domain, $\partial \Omega$, is decomposed into four distinct, non-overlapping segments. These boundary segments are mathematically defined and systematically labeled as follows:
+\begin{itemize}
+    \item {Bottom Boundary: $\Gamma_1:=\{ (x, y) \in \partial \Omega \mid y = 0, \; 0 \le x \le 1 \}$
+    \item {Right Boundary: $\Gamma_2:=\{ (x, y) \in \partial \Omega \mid x = 1, \; 0 \le y \le 1 \}$
+    \item {Top Boundary: $\Gamma_3:=\{ (x, y) \in \partial \Omega \mid y = 1, \; 0 \le x \le 1 \}$
+    \item {Left Boundary: $\Gamma_4:=\{ (x, y) \in \partial \Omega \mid x = 0, \; 0 \le y \le 1 \}$
+\end{itemize}
+
+This explicit boundary classification allows for the precise imposition of Dirichlet and Neumann constraints on the respective edges of the physical domain during the assembly of the weak form. This standard geometric setup is generated in FreeFEM++ using the built-in \texttt{square} function, as shown in Listing \ref{lst:square_mesh}.
+
+\begin{ff}[label=lst:square_mesh]{Square Mesh Generation in FreeFEM++}
+mesh Th = square(n, n, [x, y]);
+// 1:bottom, 2:right, 3:top, 4:left
+\end{ff}
+
+The resulting structured triangulation and the corresponding boundary designations are illustrated in Figure \ref{fig:domain_mesh}. As annotated, the domain edges correspond directly to the physical boundary conditions driving the Batchelor corner-flow model: the subducting slab is located at the bottom ($\Gamma_1$), the rigid overriding plate is on the left ($\Gamma_4$), and the analytical flow profiles are prescribed along the open top and right boundaries ($\Gamma_3$ and $\Gamma_2$) to artificially truncate the semi-infinite physical domain.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=4in]{Figures/mesh.png}
+    \caption[Schematic of the truncated computational domain $\Omega = (0,1) \times (0,1)$]{Schematic of the truncated computational domain $\Omega = (0,1) \times (0,1)$ (Case of $\alpha = \pi / 2$) and its regular triangulation $\mathcal{T}_h$ with $n=10$ as generated by FreeFEM++. The domain boundary $\partial \Omega$ is partitioned and labeled $1$ through $4$, corresponding respectively to the kinematic subducting slab ($\Gamma_1$), the open boundaries where the analytical solution is enforced ($\Gamma_2$ and $\Gamma_3$), and the rigid, stationary overriding plate ($\Gamma_4$). }
+    \label{fig:domain_mesh}
+\end{figure}
+
+
+
+
+\section{Finite Element Space}
+
+Let $\Omega \subseteq \mathbb{R}^2$ be a bounded Lipschitz domain. We define the finite-dimensional spaces for velocity and pressure as follows:
+\begin{eqnarray*}
+    V_h := V \cap \mathbb{P}_2^2\qquad 
+    Q_h:= Q \cap \mathbb{P}_1.
+\end{eqnarray*}
+
+To validate our numerical model, we project an exact analytical solution onto our computational domain, for this example, $\alpha = \dfrac{\pi}{2}$. We first define a scalar finite element space, denoted as $S_h$, over the regular triangulation $\mathcal{T}_h$. This space is constructed using continuous, piecewise quadratic Lagrange polynomials ($\mathbb{P}_2$ elements), such that:
+\[
+S_h = \left\{ v \in C^0(\Omega) \; \middle| \; v|_K \in P2_h (K), \forall K \in \mathcal{T}_h \right\}.
+\]
+This space is declared in FreeFEM++ as shown in Listing \ref{lst:scalar_space}.
+
+\begin{ff}[label=lst:scalar_space]{Definition of the Scalar Finite Element Space}
+fespace Sh(Th, P2);
+\end{ff}
+
+We then define the discretized analytical stream function, $\psi \in S_h$, which evaluates the exact flow solution at the nodes of our mesh. While the computational implementation utilizes Cartesian coordinates $(x, y)$, the underlying analytical expression is most naturally expressed in polar coordinates $(r, \theta)$, where $r = \sqrt{x^2 + y^2}$ and $\theta = \arctan\left(\dfrac{y}{x}\right)$. Let $C$ be a defined geometric scaling constant:
+\[
+C = \frac{1}{\frac{\pi^2}{4} - 1}.
+\]
+
+The stream function $\psi(r, \theta)$ projected onto the finite element space is given by:
+\begin{align}
+    \psi(r, \theta) &= C r \mathrm{U} \left( \frac{\pi^2}{4} \sin\theta - \frac{\pi}{2} \theta \sin\theta - \theta \cos\theta \right),
+\end{align}
+where $\mathrm{U}$ represents the boundary kinematic velocity magnitude. By assigning this expression to a $\mathbb{P}_2$ finite element function, FreeFEM++ automatically interpolates this exact continuous solution onto our discrete nodal basis, as shown in Listing \ref{lst:stream_function}.
+
+\begin{ff}[label=lst:stream_function]{Analytical Stream Function Definition in FreeFEM++}
+real C = 1.0 / (0.25*pi^2 - 1.0);
+Sh psi = C*(x^2 + y^2)^0.5*U*(
+         0.25*pi^2 * sin(atan2(y,x))
+         - 0.5*pi*atan2(y,x)*sin(atan2(y,x))
+         - atan2(y,x)*cos(atan2(y,x))
+      );
+\end{ff}
+
+
+
+
+\section{Discretization and Matrix Assembly}
+
+Let $\{\varphi_i\}_{i=1}^N\subset V_h$ and $\{\lambda_i\}_{i=1}^N\subset Q_h$  be their respective continuous quadratic and linear basis functions.
+
+We utilize the \emph{Galerkin  {FEM}} to approximate the solution to the weak formulation. The discrete variational problem reads: Find $(w,p) \in V_h \times Q_h$ such that 
+    \begin{equation*}
+        \begin{cases}
+            \begin{aligned}
+                a(w, v_h) \; +\; &b(v_h, p) &&= -a(\widetilde{u}, v_h) \\
+        &b(w,q_h) &&= 0,
+            \end{aligned}
+        \end{cases}
+    \end{equation*}
+for all $(v_h, q_h) \in V_h \times Q_h$.
+
+ {To achieve numerical stability in mixed formulations where velocity and pressure fields are simultaneously computed, the choice of discrete function spaces must fulfill a strict compatibility criterion. If the discrete pressure space is chosen to be too large relative to the discrete velocity space, the incompressibility constraint becomes over-constrained. This creates spurious pressure modes, non-trivial unphysical pressure solutions that map to a net zero forcing vector. This numerical pathology results in severe, wild unphysical oscillations in the pressure field. To prevent this, the discrete trial and test spaces must comply with the mathematical framework detailed below: \cite{vanKekenEtAl2008}}
+
+\begin{theorem}[Ladyshenskaja-Babu\v{s}ka-Brezzi (LBB) Inf-Sup Condition]
+\label{thm:lbb}
+ {Let $V_h$ be the discrete velocity space and $Q_h$ be the discrete pressure space. For the mixed finite element approximation of the incompressible Stokes problem to be stable, well-posed, and free of spurious modes, there must exist a positive constant $\beta > 0$, independent of the local mesh size $h$, such that:}
+\begin{equation}
+ {\inf_{q_h \in Q_h \setminus \{0\}} \sup_{v_h \in V_h \setminus \{0\}} \frac{\int_\Omega q_h (\nabla \cdot v_h)}{\|v_h\|_{V} \|q_h\|_{Q}} \ge \beta.}
+\end{equation}
+\end{theorem}
+
+ {In this work, we employ the classic \emph{Taylor-Hood finite element pair $(\mathbb{P}_2$-$\mathbb{P}_1)$}, which satifies the LBB condition (see~\cite[Corollary 4.1]{girault1986fem} for the proof). By discretizing the velocity field using piecewise quadratic continuous basis functions ($\mathbb{P}_2$) and the pressure field using piecewise linear continuous basis functions ($\mathbb{P}_1$), the velocity space possesses sufficient local degrees of freedom to balance the pressure constraints, thereby ensuring numerical stability and preventing spurious pressure modes.}
+
+The trial functions for velocity ($w$) and pressure ($p$) take the form:
+
+$$w = \sum_{i=1}^N \bar{w}_i\varphi_i,\qquad 
+p  = \sum_{i=1}^N \bar{p}_i\lambda_i,$$
+% \begin{align}
+%     u  &= \sum_j \varphi_j u_j, \\
+%     p  &= \sum_j \lambda_j p_j,
+% \end{align} \pause
+where $\bar{w}_i$ and $\bar{p}_i$ denotes the unknown velocity $w$ and pressure $p$ at node $i$ of $\mathcal{T}_h$, respectively.
+
+As we can see in Listing \ref{code:fespaces}, we define the Taylor-Hood elements for our velocity and pressure spaces.
+
+\begin{ff}[label=code:fespaces]{Defining the Taylor-Hood Finite Element Spaces}
+// Finite Element Spaces
+fespace Vh(Th, [P2, P2]);   // Taylor-Hood Velocity
+fespace Ph(Th, P1);         // Taylor-Hood Pressure
+\end{ff}
+
+Taking $(v_h,q_h)=(\varphi_j,\lambda_j)\in V_h\times Q_h$ in the discrete variational problem, we have
+$$\begin{cases}
+\begin{aligned}
+a(w, \varphi_j) \; +\; &b(\varphi_j, p) &&= -a(\widetilde{u}, \varphi_j), \\
+&b(w,\lambda_j) &&= 0,
+    \end{aligned}
+\end{cases}$$
+for $j=1,\ldots,N$
+Hence,
+$$\begin{cases}
+\begin{aligned}
+\sum_{i=1}^N \bar{w}_i a(\varphi_i, \varphi_j) \; +\; & \sum_{i=1}^N \bar{p}_i b(\varphi_j, \lambda_i) = f_j, \\
+& \sum_{i=1}^N \bar{w}_i b(\varphi_i,\lambda_j) = 0.
+    \end{aligned}
+\end{cases}$$
+Note that here, $f = [f_j]$ is the load vector corresponding to $-a(\widetilde{u}, v_h)$ which will be incorporated by \texttt{FreeFEM++} with the \texttt{on()} function.
+
+Let $\bar{w} := (\bar{w}_1, \ldots, \bar{w}_N)^\top,
+% \begin{bmatrix}
+%     \bar{w}_1 & \cdots & \bar{w}_N
+% \end{bmatrix}^\top$, 
+% $\bar{p} := \begin{bmatrix}
+%     \bar{p}_1 & \ldots & \bar{p}_N
+% \end{bmatrix}
+\bar{p} := (\bar{p}_1, \ldots, \bar{p}_N)^\top \in \mathbb{R}^N$.
+This yields the linear system:
+\begin{equation}
+    \begin{bmatrix} {A} & {B^\top} \\ {B} & {0} \end{bmatrix} \begin{bmatrix} \bar{w} \\ \bar{p} \end{bmatrix} = \begin{bmatrix} f \\ {0} \end{bmatrix}, \label{eq:saddle_point_system}
+\end{equation}
+where $A=[a_{ij}]\in \mathbb{R}^{N\times N}$ and $B=[b_{ij}]\in \mathbb{R}^{N\times N}$ with
+$$ a_{ij} = a(\varphi_i, \varphi_j)\qquad 
+b_{ij} = b(\varphi_i,\lambda_j).$$
+The global solution vector $[\bar{w}\;\; \bar{p}]^\top$ contains the combined velocity and pressure degrees of freedom.
+
+
+  {Note that solving \eqref{eq:saddle_point_system} poses significant numerical challenges. The global matrix is large, highly sparse, and indefinite. Furthermore, because of the zero block on the diagonal, naive Gaussian elimination or standard decomposition algorithms will break down entirely due to division by zero.} { To overcome this, FreeFEM++ defaults to utilizing \texttt{UMFPACK} (Unsymmetric MultiFrontal Package) to compute the direct factorization of the system. Developed by Davis and Duff (1997) \cite{davis1997unsymmetric}, UMFPACK employs an unsymmetric-pattern multifrontal method for sparse $LU$ factorization. Rather than operating on the entire sparse matrix globally, the multifrontal method decomposes the factorization process into a directed tree of smaller, dense submatrices known as \textit{frontal matrices}. This localized approach allows the solver to heavily utilize highly optimized Level 3 BLAS (matrix-matrix multiplication) routines, drastically accelerating the floating-point operations.}
+ 
+  { Crucially, UMFPACK does not assume that the non-zero pattern of the matrix is structurally symmetric, making it highly robust for general fluid dynamics problems. To handle the indefiniteness and the zero pressure block of the Stokes system, UMFPACK utilizes \textit{threshold partial pivoting}. When the factorization algorithm reaches the zero block, it does not attempt to pivot on the diagonal; instead, it dynamically searches the off-diagonal entries (within the dense frontal matrices corresponding to $B$ and $B^\top$) to locate numerically stable, non-zero pivots.}
+ {From an algebraic perspective, the ability of the direct solver to resolve the zero diagonal block depends on the properties of the \textit{Schur complement matrix}.} 
+
+% By writing the saddle-point system \eqref{eq:saddle_point_system} in its block-matrix form:
+% \begin{equation}
+% \begin{bmatrix}
+% A & B^\top \\
+% B & 0
+% \end{bmatrix}
+% \begin{bmatrix}
+% u \\
+% p
+% \end{bmatrix} = \begin{bmatrix}f \\ g\end{bmatrix},\label{eq:block_stokes}\end{equation}where $A$ represents the discrete viscous diffusion operator and $B$ represents the discrete divergence operator, a standard block $LU$ elimination yields the pressure equation:\begin{equation}S \mathbf{p} = B A^{-1} \mathbf{f} - \mathbf{g}.\label{eq:schur_eq}\end{equation}
+
+ {Here, the matrix $S = -B A^{-1} B^\top$ is the Schur complement of $A$ in the linear system. Provided that the finite element spaces satisfy the inf-sup (LBB) condition, the Schur complement $S$ is guaranteed to be symmetric and positive definite (up to a constant for pure Dirichlet problems). Consequently, while the global system contains an explicit zero block, the underlying Schur complement dynamics ensure that the dense frontal matrices processed by UMFPACK contain well-conditioned, non-zero off-diagonal entries ready for pivoting.}
+% wag na sabihin saddle-point 
+% add discussion about sparse LU
+
+This block assembly process is translated directly into FreeFEM++ as shown in Listing \ref{code:block_assembly}.
+
+\begin{ff}[label=code:block_assembly]{Variational Forms and Block Matrix Assembly for the Stokes System}
+Sh vvx = dy(psi);
+Sh vvy = -dx(psi);
+
+varf varA([vx, vy], [wx, wy]) =
+    int2d(Th)(
+         dx(wx)*dx(vx) + dy(wy)*dy(vy)
+       + ((dy(wx) + dx(wy))*(dy(vx) + dx(vy)))/2
+    )
+    + on(4, vx=0, vy=0)            // Left: Rigid
+    + on(1, vx=U, vy=0)            // Bottom: Slab (moving)
+    + on(2, vx=vvx, vy=vvy)        // Right: Analytic
+    + on(3, vx=vvx, vy=vvy);       // Top: Analytic
+
+varf varBT([p], [w1, w2]) 
+    = int2d(Th)( 
+        - (dx(w1) + dy(w2)) * p
+    );
+
+varf varB([u1, u2], [pt]) 
+    = int2d(Th)( 
+        - (dx(u1) + dy(u2)) * pt
+);
+
+// Matrix Assembly
+matrix A = varA(Vh, Vh);
+matrix BT = varBT(Ph, Vh);
+matrix B = varB(Vh, Ph);
+
+real[int] rhsV = varK(0, Vh);
+
+int NV = Vh.ndof;
+int NP = Ph.ndof;
+
+// Assemble the block system 
+matrix S = [ [A, BT],
+             [B, 0] ];
+\end{ff}
+
+By solving this global matrix system, we obtain the numerical velocity and pressure field  throughout the domain. To recover $u\in X$, we solve $u = w + \widetilde{u}$. 
+
+
+
+
+
+
+ {The satisfaction of the LBB condition by the $\mathbb{P}_2$-$\mathbb{P}_1$ pair directly impacts the algebraic properties of the   linear system presented in Eq.~\ref{eq:saddle_point_system}. The matrix block $B^\top$ represents the discrete gradient operator, while $B$ represents the discrete divergence operator. If a non-conforming pair, such as $\mathbb{P}_1$-$\mathbb{P}_1$, were utilized without stabilization, $\ker(B^\top)$ would contain spurious, non-zero high-frequency pressure modes (commonly referred to as ``checkerboard instabilities"), rendering the global block matrix singular and non-invertible~\cite{girault1986fem}.}
+
+% theorem Taylor hood satisfies LBB
+
+% this theorem tells us that taylor-hood p2-p1 satisfies the lbb condition.
+
+ {
+Because the Taylor-Hood discretization satisfies the LBB condition, the kernel of the discrete gradient operator is restricted strictly to the physical null-space, $\ker(B^\top) = \mathbb{R}$ (the space of constant hydrostatic pressures). Consequently, upon enforcing a zero-average pressure uniqueness constraint ($\int_\Omega p_h  = 0$), the discrete gradient matrix achieves full column rank. This directly ensures that the associated Schur complement matrix, $S = B A^{-1} B^\top$, is symmetric and strictly positive-definite~\cite{ern2004theory}. Thus, the LBB condition serves as a mathematical guarantee that the global linear system is well-conditioned, non-singular, and yields a uniquely stable numerical solution free of unphysical pressure oscillations.}
+
+
+% insert remark 
+
+Figure \ref{fig:cornerflow_result} visualizes the resulting steady-state velocity vector field and magnitude for a right-angle wedge geometry ($\alpha = \pi/2$) driven by a normalized subducting slab velocity of $\mathrm{U} = 1$. The numerical solution successfully captures the characteristic corner-flow circulation, with fluid being drawn downward along the moving slab boundary and flowing inward from the right boundary to satisfy mass conservation.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=3.5in]{Figures/batchelorrr-01.png}
+    \caption[Numerical solution of Batchelor's Cornerflow Model for a mantle wedge]{Numerical solution of Batchelor's Cornerflow Model for a mantle wedge with opening angle $\alpha = \pi/2$ and boundary velocity $\mathrm{U}=1$. The streamlines and vector arrows illustrate the circulating corner flow induced by the subducting slab (left boundary), while the color map indicates the spatial distribution of the velocity magnitude ($|v|$). Check Listing \ref{lst:batchelor_cornerflow}.}
+    \label{fig:cornerflow_result}
+\end{figure}
+
+
+
+\section{Batchelor's Model on Varying Wedge Angle}
+
+
+To accurately capture the complexities of the mantle wedge domain, including the potentially curved boundaries and corner singularities, we utilize an isoparametric finite element formulation. The computational domain is discretized using reference element transformations to map to physical space. For triangular meshes, we employ affine mappings from a standard straight-edged reference triangle to a general 3-node element for linear ($\mathbb{P}_1$) interpolations. To support higher-order quadratic ($\mathbb{P}_2$) interpolations and conform to non-linear geometric constraints, we utilize mappings from a 6-node reference triangle to a curved 6-node physical element.
+
+To further investigate the versatility and robustness of our numerical implementation, we evaluate the Batchelor cornerflow model under varying geometric constraints. In all simulations, the flow is driven entirely by a constant kinematic subducting slab velocity of $\mathrm{U} = 1$.
+
+\subsection{Right-Angle Wedge Baseline (\texorpdfstring{$\alpha = \pi/2$}{alpha = pi/2})}
+We first establish a baseline scenario featuring an orthogonal corner geometry. As illustrated in Figure \ref{fig:cornerflow_result}, the streamlines and directional arrows clearly depict the primary circulating corner flow induced by the downward motion of the subducting slab along the left boundary. The spatial distribution of the velocity magnitude indicates that the fastest flow is concentrated directly adjacent to the subducting slab, with the return flow velocity gradually decaying toward the top boundary and the wedge interior. The fluid makes a smooth, continuous turn at the apex to feed the return flow.
+
+% domain is a square discretized into how many triangles/finite elements before results, after discretization sabihin na sinolve
+
+%  same sa figure 4.3, para makita na ibat iba number of triangles
+
+%  sa 3d same na ilagay tetrahedra 
+
+% mention about adaptive mesh 
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1\textwidth]{Figures/twowedge-06.png}
+    \vspace{-2em}
+    \caption[2D numerical solutions of the Batchelor cornerflow model rendered in ParaView.]{2D numerical solutions of the Batchelor cornerflow model rendered in ParaView. The colormap denotes the velocity magnitude ($|v|$), overlaid with white streamlines and directional arrows. (a) Flow in a wide mantle wedge with $\alpha = 3\pi/4$. (b) Flow in an acute mantle wedge with $\alpha = \pi/4$. Both cases are driven by a constant subducting slab velocity $\mathrm{U} = 1$. Check Listing \ref{lst:batchelor_cornerflow}.}
+    \label{fig:corner_flow_2d}
+\end{figure}
+
+\subsection{Acute vs. Wide Wedge Geometries}
+Figure \ref{fig:corner_flow_2d} visualizes the computed velocity magnitude and streamlines for two distinct mantle wedge angles: a wide wedge with $\alpha = 3\pi/4$ (Figure \ref{fig:corner_flow_2d}a) and an acute wedge with $\alpha = \pi/4$ (Figure \ref{fig:corner_flow_2d}b). The numerical solution successfully captures the primary physical characteristics of the analytical model. In both scenarios, the streamlines smoothly trace the descent of the fluid along the subducting slab and its subsequent upward return flow, validating the accuracy of our finite element Stokes solver in handling highly localized corner dynamics. 
+
+Breaking down the specific kinematics across these geometries reveals striking geometric controls on the internal circulation:
+
+When the wedge geometry is restricted to an acute opening angle ($\alpha = \pi/4$), the narrow wedge exhibits tightly constrained flow lines, forcing steeper velocity gradients and higher fluid shear near the corner tip. The streamlines in this configuration are densely packed within the narrow cavity, forcing the return flow to execute a sharp, restricted turn at the corner apex. Furthermore, the region of elevated velocity magnitude is narrowly confined to the immediate vicinity of the boundaries, rapidly dropping off toward the center of the restricted wedge space.
+
+Conversely, in the broader wedge ($\alpha = 3\pi/4$), the induced convective flow experiences a wider region of entrainment, resulting in a more gradual velocity transition within the interior. Expanding the wedge to an obtuse angle produces a much broader and deeper circulation pattern where streamlines form large, sweeping arcs. This indicates an uninhibited return flow where the zone of high-velocity flow penetrates significantly deeper into the bulk interior of the wedge.
+
+\subsection{Comparison of Wedge Kinematics}
+
+
+The numerical results demonstrate a clear progression in flow behavior as a function of the opening angle. Narrow, acute wedges physically compress the streamlines and promote intense dynamic pressure gradients and shear near the trench. As the angle increases to right and obtuse configurations, the geometrical constraints are relaxed, allowing the induced flow to develop broad trajectories that entrain a larger volume of the interior domain. These distinct kinematic features are summarized in Table \ref{tab:flow_comparison}.
+
+\begin{table}[hbt!]
+\centering
+\caption{Comparison of cornerflow kinematics across varying mantle-wedge angles.}
+\label{tab:flow_comparison}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}p{4cm} >{\raggedright\arraybackslash}p{4cm}}
+\hline
+\textbf{Wedge Angle ($\alpha$)} & \textbf{Flow Regime} & \textbf{Streamline Behavior} & \textbf{Velocity Distribution} \\
+\hline
+Acute ($\pi/4$) & Constricted and highly compressed & Densely packed with a sharp, restricted turn at the apex & High velocity strictly confined near the boundaries; rapid inward decay; high fluid shear near the tip \\
+Right ($\pi/2$) & Intermediate, smooth corner flow & Continuous, smooth turn at the apex feeding the return flow & Fast flow near the slab, gradual decay toward the bulk wedge interior \\
+Obtuse ($3\pi/4$) & Broad and uninhibited entrainment & Large, sweeping arcs with minimal geometric impedance & High-velocity zone penetrates deeply into the bulk interior of the wedge; gradual transition \\
+\hline
+\end{tabular}
+\end{table}
+
+
+
+
+
+
+
+\subsection{Error Analysis and Numerical Validation}
+
+While visual comparisons of the velocity field confirm the qualitative accuracy of the model, a rigorous quantitative validation is required. To evaluate the accuracy of our finite element approximation, we compute the $L^2$-norm of the error between the numerical velocity field $v^h = (v_x, v_y)$ and the exact analytical Batchelor solution $v = (v_{vx}, v_{vy})$. 
+
+The absolute $L^2$ error is defined as:
+$$
+E_{L^2} = \sqrt{ \int_{\Omega} \left( (v_x - v_{vx})^2 + (v_y - v_{vy})^2 \right) }.
+$$
+
+To account for the magnitude of the velocity field at different scaling parameters, we normalize this value to find the relative $L^2$ error:
+$$
+\text{Relative Error} = \frac{E_{L^2}}{\sqrt{ \int_{\Omega} (v_{vx}^2 + v_{vy}^2)  }}.
+$$
+
+This integration is handled natively within FreeFEM++ by utilizing the \texttt{int2d} command over the triangulated mesh $\mathcal{T}_h$, as demonstrated in Listing \ref{lst:error_analysis}. 
+
+\begin{ff}[label=lst:error_analysis]{Computation of the $L^2$ Velocity Error Norm}
+// Compute the L2 norm of the analytical velocity
+real L2normAnalytic = sqrt( int2d(Th)( vvx^2 + vvy^2 ) );
+
+// Compute the absolute L2 error
+real L2errorV = sqrt( int2d(Th)( (vx - vvx)^2 + (vy - vvy)^2 ) );
+
+// Compute the relative L2 error
+real RelL2errorV = L2errorV / L2normAnalytic;
+\end{ff}
+
+By systematically varying the mesh resolution ($h$) and the wedge angle ($\alpha$), we can extract these error norms to perform a spatial convergence study, thereby validating the robustness of our Stokes solver for both acute and obtuse subduction geometries.
+
+
+%  {To numerically assess how the wedge angle $\alpha$ dictates the mathematical regularity of the velocity field, a series of simulations were conducted under a structured mesh configuration ($n = 100$) while varying $\alpha$ from $\pi/4$ down toward the limit $\alpha \to 0$. The resulting absolute and relative $L^2$ error metrics are compiled in Table \ref{tab:error_regularity}. Counterintuitively, the absolute $L^2$ error exhibits a monotonic decrease as the wedge narrows, decaying from $0.04082$ at $\alpha = \pi/4$ to $0.00066$ at $\alpha = \pi/2^{20}$. This apparent improvement is an artifact of two simultaneous geometric factors: the severe shrinking of the physical computational domain $\Omega$ which minimizes the total integrated volume, and an inadvertent, highly localized mesh refinement near the corner tip caused by cramming a fixed number of boundary segments into a progressively smaller height $H = L \tan \alpha$.To bypass these geometric distortions and isolate the true convergence behavior, the relative $L^2$ error norm must be scrutinized. As shown in Table \ref{tab:error_regularity}, the relative error steadily escalates from $16.28\%$ at $\alpha = \pi/4$ to $17.00\%$ at $\alpha = \pi/1024$, indicating a persistent degradation in the polynomial approximation's accuracy as the corner sharpens. Ultimately, at the extreme geometric singularity of $\alpha = \pi/2^{20}$, the relative error explodes to $149.23\%$. This radical amplification of relative error quantitatively captures the severe loss of solution regularity at the corner tip as $\alpha \to 0$, demonstrating that the spatial derivatives of the velocity field experience a singularity that the standard Taylor-Hood finite element trial spaces can no longer robustly resolve.}
+
+
+
+
+\begin{table}[htpb]
+    \centering
+    \caption[Numerical error analysis of the velocity field]{Numerical error analysis of the velocity field compared to the Batchelor analytical solution for varying wedge angles ($\alpha$) with mesh size $n=40$.}
+    \label{tab:error_analysis}
+    \begin{tabular}{lccc}
+        \toprule
+        \textbf{$\alpha$} & \textbf{Degrees of Freedom} & \textbf{Absolute $L^2$ Error} & \textbf{Relative $L^2$ Error} \\
+        \midrule
+        $\pi/4$   & 12351  & 0.00876533 & 0.0349518 \\
+        $\pi/2$   & 17449 & 0.00746545 & 0.0183470 \\
+        $3\pi/4$  & 13174 & 0.00616205 & 0.0106247 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+
+% \begin{table}[htbp]
+% \centering
+% \caption[Absolute and relative $L^2$ velocity errors under a fixed mesh allocation ($n = 100$) across diminishing wedge angles]{Absolute and relative $L^2$ velocity errors under a fixed mesh allocation ($n = 100$) across diminishing wedge angles $\alpha$, highlighting the artificial decay of absolute error versus the steady escalation of relative error as $\alpha \to 0$.}
+% \label{tab:error_regularity}
+% \begin{tabular}{lcc}
+% \hline
+% \textbf{Wedge Angle ($\alpha$)} & \textbf{Absolute $L^2$ Error} & \textbf{Relative $L^2$ Error} \\ \hline
+% $\pi / 4$                       & 0.0408234                      & 0.162831                      \\
+% $\pi / 16$                      & 0.0188604                      & 0.164118                      \\
+% $\pi / 64$                      & 0.0095061                      & 0.166306                      \\
+% $\pi / 256$                     & 0.0047696                      & 0.166939                      \\
+% $\pi / 1024$                    & 0.0024283                      & 0.169991                      \\
+% $\pi / 2^{20}$                  & 0.0006662                      & 1.492320                      \\ \hline
+% \end{tabular}
+% \end{table}
+
+%insert image of mantle wedge (acute), identify license from journal
+%insert caption, the image is licensed under ***
+
+%3d image
+
+%https://doc.freefem.org/documentation/mesh-generation.html - image 96 instruction for uploading images
+
+
+
+
+
+
+
+%freefem picture with observed wedge or based on papers
+%2D then 3D
+
+
+\section{Application: Mantle-Wedge Dynamics in Philippine Subduction Zone}
+
+This section  {extends}  the numerical framework from the idealized two-dimensional cross sections analyzed in previous sections into a 2D mantle flow simulation from the construction of a computational mesh capable of conforming to the highly irregular, curvilinear geometry of the subducting Philippine Sea Plate. Lastly, we construct the mesh necessary for modeling the 3D simulation of Philippine subduction zone.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.3\linewidth]{Figures/phsubductionzone.jpeg}
+    \caption[Slab2 models in the region surrounding the Philippines.]{ Slab2 models in the region surrounding the Philippines.
+Here, five slabs (the Manila, Philippine, Cotabato, Halmahera, and Sulawesi slabs, from north to south) interact with one another (From \cite{HayesEtAl2018}).}
+    \label{fig:phsubzones}
+\end{figure}
+
+To provide a geologically realistic application of our 2D geodynamic framework, we extended the implementation of Batchelor's cornerflow model to a specific cross-section of the Philippine Sea Plate (PH slab) as seen in Figure \ref{fig:phsubzones}. While the idealized Batchelor cornerflow formulations presented in the main text provide foundational insights into mantle wedge kinematics, natural subduction zones exhibit significant geometric complexities. To demonstrate the adaptability of our finite element Stokes solver to realistic geophysical domains, we constructed a 2D computational mesh mimicking a true cross-section of the PH slab. The irregular geometric boundaries and depth profiles for this domain were derived directly from empirical United States Geological Survey (USGS) slab models.
+
+Using the shapefile provided by USGS, the realistic domain for the mantle-wedge can be constucted using the finite element methodologies from the previous discussions in the paper. As visualized in Figure \ref{fig:ph_slab_2d}, the governing Batchelor cornerflow formulations successfully resolve the non-linear mantle kinematics induced by this complex natural boundary. The numerically computed solution demonstrates dynamic streamlines that tightly conform to the variable dip and curvature of the slab interface, with the velocity magnitude field decaying progressively from the highly sheared boundary layer into the broader mantle wedge interior. This realistic case provides a robust benchmark, confirming that the analytical principles of cornerflow remain applicable and mathematically stable when subjected to irregular, empirical geometric constraints.
+
+Figure \ref{fig:ph_slab_appendix} illustrates the computed velocity magnitude and streamline distribution for a localized segment of this geologically realistic domain. Unlike the perfectly straight boundaries of the analytical wedge models, the subducting slab interface here exhibits natural curvature, varying dip angles, and surface rugosity. Our finite element formulation successfully resolves the complex flow perturbations and localized shear zones induced by these geometric irregularities. The streamline traces demonstrate how the mantle flow conforms to the undulating boundary, with velocity magnitudes peaking directly adjacent to the descending plate before decaying into the wedge interior.
+
+\begin{figure}[hbt!]
+    \centering
+    \includegraphics[width=0.6\textwidth]{Figures/realslab-07.png}
+    \caption[Numerical solution of the mantle wedge cornerflow]{Numerical solution of the mantle wedge cornerflow driven by a realistic 2D cross-section of the Philippine Sea Plate. Check Listing \ref{lst:batchelor_2dphslab}.}
+    \label{fig:ph_slab_2d}
+\end{figure}
+
+
+
+While Figure \ref{fig:transformation} depicts these transformations in two dimensions for visual clarity, our goal is to extend these exact principles to 3D tetrahedral and hexahedral volumes. By mapping reference polyhedra to curved physical domains, we construct a robust volumetric mesh that accurately represents the complex spatial geometry of the Philippine subduction zone.
+
+
+
+
+
+
+
+
+Extending this validation, we also constructed a fully three-dimensional analogue of the Batchelor cornerflow problem to test the scalability of our code. Transitioning from the two-dimensional cross-sections analyzed in previous chapters, this section  {extends}  our numerical framework into a fully three-dimensional domain. A fundamental prerequisite for accurate 3D mantle flow simulation is the construction of a computational mesh based on tetrahedra (instead of triangles, see Figure \ref{fig:tetra_elements})  capable of conforming to the highly irregular, curvilinear geometry of the subducting Philippine Sea Plate. 
+
+
+\begin{figure}[hbt!]
+    \centering
+    \begin{tikzpicture}[
+        solid node/.style={circle, draw=black, fill=black, minimum size=5pt, inner sep=0pt},
+        open node/.style={circle, draw=black, fill=white, minimum size=5pt, inner sep=0pt}
+    ]
+
+    % ---------- (a) P1 Element ----------
+    \begin{scope}[xshift=0cm]
+        % Base Coordinates
+        \coordinate (T) at (-1.5, 3.5); % Top
+        \coordinate (L) at (-1.5, 0);   % Left
+        \coordinate (R) at (2.5, 0);    % Right
+        \coordinate (B) at (0.5, -1.5); % Bottom-Front
+
+        % Edges
+        \draw[dashed] (L) -- (R);
+        \draw (T) -- (L);
+        \draw (T) -- (R);
+        \draw (T) -- (B);
+        \draw (L) -- (B);
+        \draw (R) -- (B);
+
+        % Vertices
+        \node[solid node] at (T) {};
+        \node[solid node] at (L) {};
+        \node[solid node] at (R) {};
+        \node[solid node] at (B) {};
+        
+        % Label
+        \node at (0.5, -2.5) {(a) $\mathbb{P}_1$};
+    \end{scope}
+
+    % ---------- (b) P2 Element ----------
+    \begin{scope}[xshift=5.5cm]
+        \coordinate (T) at (-1.5, 3.5);
+        \coordinate (L) at (-1.5, 0);
+        \coordinate (R) at (2.5, 0);
+        \coordinate (B) at (0.5, -1.5);
+
+        % Edges
+        \draw[dashed] (L) -- (R);
+        \draw (T) -- (L);
+        \draw (T) -- (R);
+        \draw (T) -- (B);
+        \draw (L) -- (B);
+        \draw (R) -- (B);
+
+        % Vertices
+        \node[solid node] at (T) {};
+        \node[solid node] at (L) {};
+        \node[solid node] at (R) {};
+        \node[solid node] at (B) {};
+        
+        % Edge Midpoints
+        \node[solid node] at ($ (T)!0.5!(L) $) {};
+        \node[solid node] at ($ (T)!0.5!(R) $) {};
+        \node[solid node] at ($ (T)!0.5!(B) $) {};
+        \node[solid node] at ($ (L)!0.5!(B) $) {};
+        \node[solid node] at ($ (R)!0.5!(B) $) {};
+        
+        % Hidden Edge Midpoint
+        \node[open node] at ($ (L)!0.5!(R) $) {};
+        
+        % Label
+        \node at (0.5, -2.5) {(b) $\mathbb{P}_2$};
+    \end{scope}
+
+    % ---------- (c) P3 Element ----------
+    \begin{scope}[xshift=11cm]
+        \coordinate (T) at (-1.5, 3.5);
+        \coordinate (L) at (-1.5, 0);
+        \coordinate (R) at (2.5, 0);
+        \coordinate (B) at (0.5, -1.5);
+
+        % Edges
+        \draw[dashed] (L) -- (R);
+        \draw (T) -- (L);
+        \draw (T) -- (R);
+        \draw (T) -- (B);
+        \draw (L) -- (B);
+        \draw (R) -- (B);
+
+        % Vertices
+        \node[solid node] at (T) {};
+        \node[solid node] at (L) {};
+        \node[solid node] at (R) {};
+        \node[solid node] at (B) {};
+        
+        % Edge 1/3 and 2/3 points
+        \node[solid node] at ($ (T)!1/3!(L) $) {};
+        \node[solid node] at ($ (T)!2/3!(L) $) {};
+        
+        \node[solid node] at ($ (T)!1/3!(R) $) {};
+        \node[solid node] at ($ (T)!2/3!(R) $) {};
+        
+        \node[solid node] at ($ (T)!1/3!(B) $) {};
+        \node[solid node] at ($ (T)!2/3!(B) $) {};
+        
+        \node[solid node] at ($ (L)!1/3!(B) $) {};
+        \node[solid node] at ($ (L)!2/3!(B) $) {};
+        
+        \node[solid node] at ($ (R)!1/3!(B) $) {};
+        \node[solid node] at ($ (R)!2/3!(B) $) {};
+        
+        % Hidden Edge Points
+        \node[open node] at ($ (L)!1/3!(R) $) {};
+        \node[open node] at ($ (L)!2/3!(R) $) {};
+        
+        % Face Centers (Barycentric interpolation)
+        % Back Face (L, R, T) - hidden
+        \node[open node] at (barycentric cs:L=1,R=1,T=1) {};
+        
+        % Bottom Face (L, R, B) - hidden
+        \node[open node] at (barycentric cs:L=1,R=1,B=1) {};
+        
+        % Left-Front Face (L, T, B) - visible
+        \node[solid node] at (barycentric cs:L=1,T=1,B=1) {};
+        
+        % Right-Front Face (R, T, B) - visible
+        \node[solid node] at (barycentric cs:R=1,T=1,B=1) {};
+        
+        % Label
+        \node at (0.5, -2.5) {(c) $\mathbb{P}_3$};
+    \end{scope}
+
+    \end{tikzpicture}
+    \caption[Nodal placement for tetrahedral finite elements]{Nodal placement for tetrahedral finite elements: (a) linear $\mathbb{P}_1$, (b) quadratic $\mathbb{P}_2$, and (c) cubic $\mathbb{P}_3$. Solid nodes indicate degrees of freedom on visible edges and faces, while open nodes denote degrees of freedom on hidden boundaries.}
+    \label{fig:tetra_elements}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.6\textwidth]{Figures/batchelor3d.png}
+    \caption[3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = \pi/2$ and $\mathrm{U} = 1$]{3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = \pi/2$ and $\mathrm{U} = 1$. The volumetric colormap represents the velocity magnitude ($|v|$), while the arrows indicate the direction of the mantle entrainment and return flow. Check listing \ref{lst:batchelor_block}.}
+    \label{fig:corner_flow_3d}
+\end{figure}
+
+ Figure \ref{fig:corner_flow_3d} illustrates the 3D velocity vector field and magnitude for an orthogonal wedge ($\alpha = \pi/2$), similarly driven by a basal boundary moving at $\mathrm{U}=1$. The moving slab steadily entrains the adjacent viscous fluid, inducing a characteristic 3D convective roll within the domain. Similarly, Figures \ref{fig:3dwedge}  are simulations for $\alpha = \dfrac{\pi}{4}$. Visualizing this volumetric flow confirms that the expected 2D cross-sectional velocity profiles are perfectly preserved along the invariant strike axis. The seamless integration of the velocity vectors and pressure field in this geometry demonstrates the robust capability of our mixed Taylor-Hood ($\mathbb{P}_2$-$\mathbb{P}_1$) formulation when applied to larger, fully three-dimensional spatial domains.
+
+
+
+
+
+
+
+The construction of the three-dimensional computational domain for geodynamic modeling begins with the accurate definition of the subducting slab geometry, as illustrated in Figure \ref{fig:ph_mesh}. First, the surface geometry of the subducting plate is obtained from empirical global datasets such as USGS Slab2.0 and imported into ParaView for visualization and surface mesh refinement. Subsequently, this refined surface is used as a constrained boundary within a larger bounding box that defines the overall computational domain. A volumetric mesh, typically composed of tetrahedral elements, is then generated to discretize the entire region, including the mantle wedge, overriding plate, and subducting lithosphere surrounding the slab surface. To efficiently resolve the high-velocity and pressure gradients expected in the corner flow and slab-wedge interface, a variable element size distribution is employed, with a higher mesh density near the slab surface and a coarser discretization further away. This volumetric mesh serves as the geometric basis for the geodynamic finite element simulations.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.7\linewidth]{Figures/wedgeded-14.png}
+    \caption[3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = \pi/4$ and $\mathrm{U} = 1$]{3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = \pi/4$ and $\mathrm{U} = 1$. Check listing \ref{lst:batchelor_3d}. }
+    \label{fig:3dwedge}
+\end{figure}
+ 
+\begin{figure}
+    \centering
+    \includegraphics[width=0.5\linewidth]{Figures/slabph-15.png}
+    \caption[3D surface visualization of the complete Philippine Sea Plate subducting slab geometry]{3D surface visualization of the complete Philippine Sea Plate subducting slab geometry, derived from the USGS Slab2 shapefile dataset. The superimposed white wireframe bounding box delineates the localized sub-region that was selectively extracted to define the constrained boundaries of the 3D computational domain for subsequent volumetric meshing and finite element simulation.}
+    \label{fig:placeholder}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.6\textwidth]{Figures/final-Fusion2.png}
+    \caption[Computational domain for the 3D subduction wedge model.]{Computational domain for the 3D subduction wedge model. Wireframe visualization of the unstructured tetrahedral finite element mesh representing the sliced Philippine (PH) slab geometry. }
+    \label{fig:ph_mesh}
+\end{figure}
+
+
+
+
+
+Specifically, the unstructured tetrahedral mesh for the sliced Philippine (PH) slab model was generated using the open-source 3D finite element mesh generator, Gmsh, as depicted in Figure \ref{fig:ph_mesh}. During this mesh generation process, distinct physical surface groups were explicitly tagged to properly assign the necessary boundary conditions for the geodynamic system. These structural boundaries include the kinematically driven subducting slab interface, the stationary overriding lithosphere (top lid), the distal back-arc active inflow wall, and the unconstrained bottom boundary allowing for free fluid outflow. 
+
+Once the computational domain and its boundaries were established, the mesh was imported into a finite element solver (FreeFEM) to solve the 3D steady-state Stokes equations, which govern the deformation of the highly viscous mantle. To analyze the kinematics of the system, the computed velocity and pressure field were exported in VTK format and visualized utilizing ParaView (Figure \ref{fig:mantle_flow}). As demonstrated in the ParaView renderings, the visualization effectively captures the complex 3D velocity vector field, denoted by the white directional arrows, while the scalar color map illustrates the distribution of velocity magnitudes. This detailed post-processing clearly delineates the classical mantle corner flow regime: viscous mantle material is actively drawn into the domain from the distal back-arc boundary, transported horizontally toward the wedge apex, and subsequently dragged downward by the kinematic traction of the subducting slab before freely exiting through the bottom of the computational domain.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.6\textwidth]{Figures/finalmodel.png}
+    \caption[Simulated mantle-wedge flow utilizing a sliced Philippine (PH) slab mantle wedge geometry.]{Simulated mantle-wedge flow utilizing a sliced Philippine (PH) slab mantle wedge geometry. Arrows denote the 3D velocity vector field, illustrating the classic cornerflow circulation.}
+    \label{fig:mantle_flow}
+\end{figure}
+
+
+
+
+
+
+
+% \begin{figure}
+%     \centering
+%     \includegraphics[width=0.7\linewidth]{Figures/trapezoid.png}
+%     \caption{3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = 3\pi/4$ and $\mathrm{U} = 1$. Check listing \ref{lst:batchelor_3dangled}. }
+%     \label{fig:trapezoid}
+% \end{figure}
+
+
+
+
+
+
+% \chapter[Modeling and Numerical Results]{Modeling and Numerical Results}
+% \label{chap:compiling}
+
+% This chapter establishes the mathematical and numerical frameworks utilized to simulate the thermo-mechanical structure of subduction zones. Starting from the fundamental conservation laws of mass, momentum, and energy, we systematically derive the governing nondimensional equations. To build a comprehensive understanding of the physical mechanisms at play (such as diffusion, advection, and buoyancy) we analyze these processes progressively. 
+% Throughout the chapter, we detail the derivations and finite element implementations for the model.
+
+% Predicting the physical state of subduction zones via a kinematic-dynamic approach requires solving a coupled system of equations. By applying conservation of momentum and mass, and imposing several simplifying assumptions, we arrive at the nondimensional Stokes equation \eqref{eq:stokes} and the incompressibility constraint \eqref{eq:incomp}:
+
+% \begin{equation}
+%     -\nabla \cdot \left(2 \eta \varepsilon( u) \right) + \nabla p = f \label{eq:stokes}
+% \end{equation}
+% \begin{equation}
+%     \nabla \cdot  u = 0 \label{eq:incomp}
+% \end{equation}
+% where $ u$ represents the velocity field, $p$ is the dynamic pressure, $\eta$ is the dynamic viscosity, and $f$ denotes the force (buoyancy).  {Here, $\varepsilon(u) = \frac{1}{2}\left(\nabla u + (\nabla u)^\top\right)$ denotes the symmetric strain rate tensor (or rate-of-deformation tensor), which represents the symmetric component of the fluid velocity gradient and mathematically describes the fluid's rate of localized shear and stretching.}
+
+% The Stokes equation effectively balances viscous, pressure, and buoyancy forces within the mantle. In subduction environments, both viscosity and buoyancy are inherently dependent on temperature and material composition.
+% Recall the Sobolev Space $H^1 (\Omega)$ from \eqref{H1}. For our mixed Stokes formulation:
+% \begin{itemize}
+%     \item \textbf{Velocity Space:} We define $V := {(H^1_0 (\Omega))^n}$ where
+%     \[
+%         H^1_0(\Omega) = \{u \in H^1 (\Omega) : u = 0 \text{ on } \partial \Omega \}
+%     \]
+    
+%     \item \textbf{Pressure Space:} We consider $L^2_0(\Omega)$, representing square-integrable functions with a zero mean over the domain to guarantee pressure uniqueness, i.e.
+%     \begin{equation*}
+%          L^2_0(\Omega):= \left\{ q \in L^2(\Omega) : \displaystyle\int_\Omega q  = 0 \right\}.
+%     \end{equation*}
+% \end{itemize}
+
+% The weak form can be derived by multiplying the strong Stokes equations by test functions $(v, q) \in V \times Q$ and applying the Gauss-Green formula, we reduce the differentiability requirements, yielding the variational form.
+% \vspace{1em}
+% We find $(u, p) \in V \times Q$ such that for all $(v, q) \in V \times Q$:
+% \begin{align*}
+%     a(u, v) - b(v, p) &= F(v) \\
+%     b(u, q) &= 0
+% \end{align*}
+
+% To solve the Stokes equations using the finite element method, the strong form must be recast into a weak (or variational) formulation. Let $V_h,Q_h$ be the finite dimensional subspaces of $V,Q$, respectively. Assuming standard Dirichlet boundary conditions where $ u = g$ on the boundary $\partial \Omega$, we introduce a velocity test function $ v \in V_{h}$ and a pressure test function $q \in Q_h$. Multiplying the momentum and continuity equations by their respective test functions and integrating over the domain $\Omega$ yields:
+% \begin{align*}
+%     -\int_\Omega (\nabla \cdot (2\eta \varepsilon( u))) \cdot  v   + \int_\Omega \nabla p \cdot  v   &= \int_\Omega f \cdot  v  , \\
+%     \int_\Omega q (\nabla \cdot  u)   &= 0.
+% \end{align*}
+
+% Applying integration by parts (the Gauss-Green theorem) to the momentum equation eliminates the boundary integral terms, as the test function $v$ vanishes on $\partial \Omega$. Leveraging the symmetry of the strain rate tensor ($\varepsilon(v) : \nabla  v = \varepsilon( u) : \varepsilon( v)$), we obtain:
+% \begin{equation*}
+%     \int_\Omega 2\eta \varepsilon( u) : \varepsilon( v)   - \int_\Omega p (\nabla \cdot  v)   = \int_\Omega f \cdot  v  .
+% \end{equation*}
+
+% This forms the basis of the mixed weak formulation for the fluid flow. The weak formulation of the discrete Stokes problem reads: Find $( u, p) \in V_h \times Q_h$ such that for all test functions $( v, q) \in V_{h} \times Q_h$, the following system is satisfied:
+% \begin{align}
+%     \int_\Omega 2\eta \varepsilon( u) : \varepsilon( v)   - \int_\Omega p (\nabla \cdot  v)   &= \int_\Omega f \cdot  v , \label{eq:stokes_weak1} \\
+%     \int_\Omega q (\nabla \cdot  u)   &= 0. \label{eq:stokes_weak2}
+% \end{align}
+
+% By discretizing this variational system with a compatible Taylor-Hood finite element pair, we ensure numerical stability and prevent the emergence of incorrect pressure modes, allowing the system to be solved algebraically.
+
+% \section{Batchelor's Cornerflow Model}
+
+% In a subduction zone, mantle flow is predominantly driven by the kinematic motion of the descending slab, which entrains the adjacent mantle wedge and induces a convective cornerflow. By defining the slab motion as a kinematic boundary constraint at the wedge base, we can temporarily neglect thermal buoyancy ($f = 0$).
+
+% \begin{figure}[htbp]
+%     \centering\includegraphics[width=\linewidth]{Figures/corrected-13.png}
+%     \caption{(a) Schematic representation of a natural subduction zone, highlighting the descending slab and the induced mantle-wedge circulation. (b) The idealized mathematical formulation of Batchelor's cornerflow model, defining the semi-infinite fluid domain bounded by a stationary overriding plate and a subducting slab moving at a constant kinematic velocity $\mathrm{U}$ with a dip angle $\alpha$.}
+%     \label{fig:semi-infinite}
+% \end{figure}
+
+% Realistically, the Earth's mantle exhibits a highly complex, non-linear rheology where viscosity is strongly dependent on local temperature, pressure, and strain rates. However, to validate our numerical framework against an exact theoretical benchmark, we initially assume an \textit{isoviscous rheology}. This assumption simplifies the model by treating the dynamic viscosity as perfectly uniform and constant throughout the entire mantle wedge domain. By applying this isoviscous assumption and normalizing the constant viscosity ($2\eta = 1$), the general momentum and mass conservation equations decouple from the energy equation and simplify into the classic linear Stokes flow:
+% \begin{align}
+%     -\nabla \cdot \varepsilon( u) +  \nabla p &= 0 \quad \text{in } \Omega, \label{eq:momentum} \\
+%     \nabla \cdot  u &= 0 \quad \text{in } \Omega. \label{eq:mass}
+% \end{align}
+
+% Under these isothermal and isoviscous conditions, the energy equation is discarded. This highly idealized scenario allows us to validate our numerical Stokes implementation against the well-known analytical solution derived by Batchelor (1967) \cite{batchelor2000introduction}.
+
+% \subsection*{Computational Domain and Spatial Discretization}
+
+% Because standard numerical frameworks cannot compute over a semi-infinite domain as described by \ref{fig:semi-infinite}, the continuous Stokes problem is discretized over a truncated domain within the unit square as seen in \ref{fig:truncated}. For the case $\alpha= \pi/2$, the computational domain $\Omega$, is defined as a standard two-dimensional unit square, such that $\Omega = (0, 1) \times (0, 1) \subset \mathbb{R}^2$.
+
+% \begin{figure}[htbp]
+%     \centering
+%     \includegraphics[width=0.5\linewidth]{Figures/domain-12.png}
+%     \caption{The computational unit square domain $\Omega \subseteq (0, 1) \times (0, 1)$ representing the truncated spatial boundary for the 2D finite element approximation.}
+%     \label{fig:truncated}
+% \end{figure}
+
+% To perform the finite element analysis, the continuous domain $\Omega$ is discretized into a structured, regular triangulation, $\mathcal{T}_h$. The spatial domain is uniformly partitioned into $n \in \mathbb{N}$ segments along both the horizontal ($x$) and vertical ($y$) axes. This uniform partitioning generates a regular grid of $n \times n$ sub-rectangles. Each sub-rectangle is subsequently bisected along its diagonal to form two triangular elements, resulting in a continuous mesh suitable for the $\mathbb{P}_2$ finite element space. To facilitate the application of specific boundary conditions, the global boundary of the domain, $\partial \Omega$, is decomposed into four distinct, non-overlapping segments. These boundary segments are mathematically defined and systematically labeled as follows:
+% \begin{itemize}
+%     \item {Bottom Boundary ($\Gamma_1$):} $\{ (x, y) \in \partial \Omega \mid y = 0, \; 0 \le x \le 1 \}$
+%     \item {Right Boundary ($\Gamma_2$):} $\{ (x, y) \in \partial \Omega \mid x = 1, \; 0 \le y \le 1 \}$
+%     \item {Top Boundary ($\Gamma_3$):} $\{ (x, y) \in \partial \Omega \mid y = 1, \; 0 \le x \le 1 \}$
+%     \item {Left Boundary ($\Gamma_4$):} $\{ (x, y) \in \partial \Omega \mid x = 0, \; 0 \le y \le 1 \}$
+% \end{itemize}
+
+% This explicit boundary classification allows for the precise imposition of Dirichlet and Neumann constraints on the respective edges of the physical domain during the assembly of the weak form. This standard geometric setup is generated in FreeFEM++ using the built-in \texttt{square} function, as shown in Listing \ref{lst:square_mesh}.
+
+% \begin{ff}[label=lst:square_mesh]{Square Mesh Generation in FreeFEM++}
+% mesh Th = square(n, n, [x, y]);
+% // 1:bottom, 2:right, 3:top, 4:left
+% \end{ff}
+
+% The resulting structured triangulation and the corresponding boundary designations are illustrated in Figure \ref{fig:domain_mesh}. As annotated, the domain edges correspond directly to the physical boundary conditions driving the Batchelor corner-flow model: the subducting slab is located at the bottom ($\Gamma_1$), the rigid overriding plate is on the left ($\Gamma_4$), and the analytical flow profiles are prescribed along the open top and right boundaries ($\Gamma_3$ and $\Gamma_2$) to artificially truncate the semi-infinite physical domain.
+
+% \begin{figure}[htbp]
+%     \centering
+%     \includegraphics[width=4in]{Figures/mesh.png}
+%     \caption{Schematic of the truncated computational domain $\Omega = (0,1) \times (0,1)$ and its regular triangulation $\mathcal{T}_h$ with $n=10$ as generated by FreeFEM++. The domain boundary $\partial \Omega$ is partitioned and labeled $1$ through $4$, corresponding respectively to the kinematic subducting slab ($\Gamma_1$), the open boundaries where the analytical solution is enforced ($\Gamma_2$ and $\Gamma_3$), and the rigid, stationary overriding plate ($\Gamma_4$). (Case of $\alpha = \pi / 2.$)}
+%     \label{fig:domain_mesh}
+% \end{figure}
+
+% \subsection*{Derivation of Analytical Solution}
+
+% We seek an analytical representation of steady, incompressible, isoviscous Stokes flow within a wedge geometry. In the absence of body forces, the strong form of the momentum equation is given by \eqref{eq:momentum}. Since $\nabla \cdot \nabla  u^\top = \nabla(nabla \cdot  u) = 0$, combining the momentum equation with the incompressibility constraint reduces the equation to
+% \begin{equation*}
+%      - \frac{1}{2} \nabla^2  u + \nabla p = 0.
+% \end{equation*}
+
+% To eliminate the pressure term and simplify the system, we apply the curl operator ($\nabla \times$) to the entire equation. By the fundamental identity of vector calculus, the curl of any scalar gradient is identically zero ($\nabla \times  \nabla p = 0$). Furthermore, because the dynamic viscosity $\eta$ is constant, the curl and the Laplacian operators commute, yielding:
+% \begin{equation}
+%     \nabla^2 (\nabla \times  u) = 0 \label{eq:stream}
+% \end{equation}
+
+% This demonstrates that the Laplacian of the fluid's vorticity ($\omega = \nabla \times  u$) is zero. Because the flow is two-dimensional and satisfies the incompressibility constraint ($\nabla \cdot  u = \partial_x v_x + \partial_y v_y = 0$), we can satisfy this mass conservation exactly by introducing a scalar stream function $\psi(x,y)$. By defining the velocity components as the orthogonal spatial derivatives of this stream function:
+% \begin{equation}
+%     u = \begin{bmatrix} \partial_y \psi \\ - \partial_x \psi \end{bmatrix}
+% \end{equation}
+% the incompressibility constraint is fulfilled, since $\partial_x(\partial_y \psi) + \partial_y(-\partial_x \psi) = 0$.  {In general, by virtue of the Helmholtz decomposition theorem, any divergence-free solenoidal velocity field defined on a simply connected two-dimensional domain can be written uniquely as the curl of a scalar stream function $\psi$. In three dimensions, this formulation naturally generalizes to the curl of a vector potential field $A$ (where $u = \nabla \times A$), demonstrating that representing the solutions of the incompressible Stokes equations via potential stream frameworks is universally valid.}
+
+% With this definition established, we evaluate the out-of-plane vorticity. In two dimensions, the curl of the velocity field has only a $z$-component:
+% \begin{equation}
+%     \nabla \times  u = \left( \partial_x v_y - \partial_y  v_x \right) \hat{k}
+% \end{equation}
+
+% Substituting our stream function definitions into this curl operator yields:
+% \begin{equation}
+%     \nabla \times  u = \left( \partial_x\left(-\partial_x \psi\right) - \partial_y \left(\partial_y \psi\right) \right) \hat{k} = - \left( \partial^2_x \psi + \partial^2_y \psi \right) \hat{k}
+% \end{equation}
+
+% Factoring out the negative sign reveals that the term in parentheses is precisely the spatial Laplacian operator ($\nabla^2$). Thus, the vorticity reduces exactly to the negative Laplacian of the stream function ($\nabla \times  u = -\nabla^2 \psi \hat{k}$). Substituting this relationship back into the vorticity equation yields the governing biharmonic equation for the stream function:
+% \begin{equation}
+%     \nabla^4 \psi =\nabla^2(\nabla^2 \psi) = 0
+% \end{equation}
+
+% To verify the consistency of the formulation, we derive the polar-Cartesian velocity transformation starting from the fundamental definition of the velocity field in terms of the stream function $\psi$ given by \eqref{eq:stream}
+
+% The Cartesian partial derivatives are related to the polar coordinates $r$ and $\theta$ via the chain rule. Given the standard transformations $x = r \cos \theta$ and $y = r \sin \theta$, the spatial derivatives are expressed as:
+% \begin{align}
+%     \partial_x \psi &= \cos \theta \partial_r \psi - \frac{\sin \theta}{r} \partial_\theta \psi \\
+%     \partial_y \psi &= \sin \theta \partial_r \psi + \frac{\cos \theta}{r} \partial_\theta \psi
+% \end{align}
+
+% Substituting these expressions directly into the Cartesian velocity vector yields:
+% \begin{equation}
+%     v = \begin{bmatrix} 
+%         \sin \theta \partial_r \psi + \frac{\cos \theta}{r} \partial_\theta \psi \\ 
+%         -\left( \cos \theta \partial_r \psi - \frac{\sin \theta}{r} \partial_\theta \psi \right) 
+%     \end{bmatrix}
+% \end{equation}
+
+% By rearranging the terms to group the radial and angular components, we obtain:
+% \begin{equation}
+%     v = \begin{bmatrix} 
+%         \frac{\cos \theta}{r} \partial_\theta \psi + \sin \theta \partial_r \psi \\ 
+%         \frac{\sin \theta}{r} \partial_\theta \psi - \cos \theta \partial_r \psi 
+%     \end{bmatrix}
+% \end{equation}
+
+% This system can be factored into a matrix-vector product, identifying the standard 2D rotation matrix which transforms the internal polar velocity components into the Cartesian frame:
+% \begin{equation}
+%     v = \begin{bmatrix} \cos \theta & -\sin \theta \\ \sin \theta & \cos \theta \end{bmatrix} \begin{bmatrix} \frac{1}{r} \partial_\theta \psi \\ - \partial_r \psi \end{bmatrix}
+% \end{equation}
+
+% This confirms that the Cartesian velocity field is mathematically equivalent to rotating the polar velocity components $v_r = \frac{1}{r} \partial_\theta \psi$ and $v_\theta = -\partial_r \psi$ into the $(x, y)$ coordinate system. This confirms that $v_x = \partial_y \psi$ and $v_y = -\partial_x \psi$, a relationship that is easily implemented in FreeFEM++, as shown in Listing \ref{lst:batchelor_cornerflow}.
+
+% \begin{ff}[label=lst:batchelor_cornerflow]{Velocity Components derived from the Stream Function}
+% Sh vvx = dy(psi);
+% Sh vvy = -dx(psi);
+% \end{ff}
+
+% For a general wedge opening angle $\alpha$, the domain is bounded by $0 \le \theta \le \alpha$. The kinematic boundary conditions are prescribed based on the geodynamic configuration:
+% \begin{itemize}
+%     \item \textbf{Lower wall ($\theta = 0$):} The subducting slab moves at a constant speed, $v_r = \mathrm{U}$ and $v_\theta = 0$.
+%     \item \textbf{Upper wall ($\theta = \alpha$):} The overriding plate is rigid and stationary, $v_r = 0, v_\theta = 0$.
+% \end{itemize}
+
+% Equivalently, we can define the boundary $\Gamma := \partial \Omega = \Gamma_1 \cup \Gamma_2 \cup \Gamma_3 \cup \Gamma_4$ with the Dirichlet data:
+% \begin{equation}
+%     u = g := \begin{cases}
+%         (\mathrm{U}, 0)_{r, \theta} & \text{on } \Gamma_1 \\
+%         (\partial_y \psi, -\partial_x \psi) & \text{on } \Gamma_2 \cup \Gamma_3 \\
+%         0 & \text{on } \Gamma_4
+%     \end{cases}
+% \end{equation}
+% where $\psi$ is the exact stream function in Cartesian coordinates. Because these conditions specify a uniform radial velocity along the boundaries, the velocity field must be independent of the radial distance $r$. To satisfy this while preserving the correct dimensionality, we assume a separable stream function:
+% \begin{equation}
+%     \psi(r,\theta) = r f(\theta)
+% \end{equation}
+
+% Substituting this ansatz into the biharmonic equation $\nabla^4 \psi = 0$ reduces the PDE to an ordinary differential equation for $f(\theta)$:
+% \begin{equation}
+%     (\mathrm{D}^2 + 1)^2 f = 0, \quad \text{where } \mathrm{D} := \frac{\mathrm{d}}{\mathrm{d}\theta}
+% \end{equation}
+
+% The general solution for $f(\theta)$ is:
+% \begin{equation} \label{eq:general_sol}
+%     f(\theta) = A\cos\theta + B\sin\theta + C\theta\cos\theta + D\theta\sin\theta
+% \end{equation}
+% with the corresponding polar velocity components:
+% \begin{equation}
+%     v_r = \frac{1}{r}\partial_\theta \psi = f'(\theta), \qquad v_\theta = -\partial_r \psi = -f(\theta)
+% \end{equation}
+
+% To determine the integration constants, we apply the boundary constraints. At the \textbf{lower wall ($\theta = 0$)}, the no-penetration condition requires $f(0) = 0$ and the slab velocity requires $f'(0) = \mathrm{U}$. Evaluating Eq. \ref{eq:general_sol} at zero immediately yields $A = 0$, and the derivative condition implies $B + C = \mathrm{U}$, or $B = \mathrm{U} - C$. Next, we apply the constraints at the \textbf{upper wall ($\theta = \alpha$)}. The stationary condition requires $f(\alpha) = 0$ and $f'(\alpha) = 0$. Substituting $A=0$ and $B = \mathrm{U} - C$ into these conditions and isolating the knowns produces the following linear system for $C$ and $D$:
+% \begin{equation}
+%     \begin{bmatrix}
+%         \alpha\cos\alpha - \sin\alpha & \alpha\sin\alpha \\
+%         -\alpha\sin\alpha & \sin\alpha + \alpha\cos\alpha
+%     \end{bmatrix}
+%     \begin{bmatrix}
+%         C \\
+%         D
+%     \end{bmatrix}
+%     = 
+%     \begin{bmatrix}
+%         -\mathrm{U}\sin\alpha \\
+%         -\mathrm{U}\cos\alpha
+%     \end{bmatrix}
+% \end{equation}
+
+% Solving this system via Cramer's rule, using the determinant $\Delta = \alpha^2 - \sin^2\alpha$, yields the constants:
+% \begin{equation}
+%     C = -\frac{\mathrm{U}\sin^2\alpha}{\alpha^2 - \sin^2\alpha}, \quad 
+%     D = \frac{\mathrm{U}(\sin\alpha\cos\alpha - \alpha)}{\alpha^2 - \sin^2\alpha}, \quad 
+%     B = \frac{\mathrm{U}\alpha^2}{\alpha^2 - \sin^2\alpha}
+% \end{equation}
+
+% Reassembling $\psi(r,\theta) = r(B\sin\theta + C\theta\cos\theta + D\theta\sin\theta)$ and factoring using trigonometric identities, we arrive at the exact analytical solution:
+% \begin{equation}
+% \boxed{\psi(r,\theta) = \frac{r\mathrm{U}}{\alpha^2-\sin^2 \alpha} \left[ \alpha(\alpha - \theta)\sin\theta - \theta\sin\alpha\sin(\alpha - \theta) \right]}
+%  \label{eq:batchsolution}
+% \end{equation}
+
+% For the specific case of a right-angle wedge ($\alpha = \pi/2$), substituting $\alpha$ reduces the stream function to the classic solution derived by Batchelor (1967):
+% \begin{equation}
+%     \psi(r,\theta) = \frac{r\mathrm{U}}{\frac{\pi^2}{4}-1} \left[ \frac{\pi}{2}\left(\frac{\pi}{2} - \theta\right)\sin\theta - \theta\cos\theta \right] \label{eq:batchright}
+% \end{equation}
+
+% \subsection*{Finite Element Space and Analytical Stream Function}
+
+% \begin{itemize}[itemsep=1em]
+% \noindent Let $\Omega \subseteq \mathbb{R}^n$ be a bounded Lipschitz domain. We establish the following function spaces
+%     \item \textbf{Velocity Space:} 
+%     $X  := \{u \in (H^1(\Omega))^n : u = g \text{ on } \Gamma\}$
+    
+%     \item \textbf{Pressure Space:} $L^2_0(\Omega):= \left\{ q \in L^2(\Omega) : \displaystyle\int_\Omega q  = 0 \right\}$, 
+% \end{itemize}
+% \vspace{1em}
+
+% To validate our numerical model, we project an exact analytical solution onto our computational domain, for this example, $\alpha = \dfrac{\pi}{2}$. We first define a scalar finite element space, denoted as $S_h$, over the regular triangulation $\mathcal{T}_h$. This space is constructed using continuous, piecewise quadratic Lagrange polynomials ($\mathbb{P}_2$ elements), such that:
+% \[
+% S_h = \left\{ v \in C^0(\Omega) \; \middle| \; v|_K \in P2_h (K), \forall K \in \mathcal{T}_h \right\}
+% \]
+% This space is declared in FreeFEM++ as shown in Listing \ref{lst:scalar_space}.
+
+% \begin{ff}[label=lst:scalar_space]{Definition of the Scalar Finite Element Space}
+% fespace Sh(Th, P2);
+% \end{ff}
+
+% We then define the analytical stream function, $\psi \in S_h$, which evaluates the exact flow solution at the nodes of our mesh. While the computational implementation utilizes Cartesian coordinates $(x, y)$, the underlying analytical expression is most naturally expressed in polar coordinates $(r, \theta)$, where $r = \sqrt{x^2 + y^2}$ and $\theta = \arctan\left(\dfrac{y}{x}\right)$. Let $C$ be a defined geometric scaling constant:
+% \[
+% C = \frac{1}{\frac{\pi^2}{4} - 1}
+% \]
+
+% The stream function $\psi(r, \theta)$ projected onto the finite element space is given by:
+% \begin{align}
+%     \psi(r, \theta) &= C r \mathrm{U} \left( \frac{\pi^2}{4} \sin\theta - \frac{\pi}{2} \theta \sin\theta - \theta \cos\theta \right)
+% \end{align}
+% where $\mathrm{U}$ represents the boundary kinematic velocity magnitude. By assigning this expression to a $\mathbb{P}_2$ finite element function, FreeFEM++ automatically interpolates this exact continuous solution onto our discrete nodal basis, as shown in Listing \ref{lst:stream_function}.
+
+% \begin{ff}[label=lst:stream_function]{Analytical Stream Function Definition in FreeFEM++}
+% real C = 1.0 / (0.25*pi^2 - 1.0);
+% Sh psi = C*(x^2 + y^2)^0.5*U*(
+%          0.25*pi^2 * sin(atan2(y,x))
+%          - 0.5*pi*atan2(y,x)*sin(atan2(y,x))
+%          - atan2(y,x)*cos(atan2(y,x))
+%       );
+% \end{ff}
+
+% \subsection*{Derivation of the Mixed Weak Form}
+
+% We consider the spatial domain $\Omega \subset \mathbb{R}^2$ and define the velocity vector field as $u = (u_1, u_2)$. Define test function spaces: 
+% $$V :=(H^1_0(\Omega))^n,\qquad Q := L^2_0(\Omega)$$
+
+% The strong form of the incompressible Stokes momentum equation, assuming unit viscosity, is given by:
+% \begin{equation}
+%     -\nabla \cdot \varepsilon(u) + \nabla p = 0
+% \end{equation}
+% where $\varepsilon(u) = \frac{1}{2}(\nabla u + \nabla u^\top)$ is the symmetric strain-rate tensor. To develop the weak form, we multiply by a smooth vector test function $ v = ( v_1, v_2)$ and integrate over $\Omega$:
+% \begin{equation}
+%     \int_\Omega \left[ -\nabla \cdot \varepsilon(u) \right] \cdot  v \,   + \int_\Omega \nabla p \cdot  v \,   = 0
+% \end{equation}
+
+% Applying integration by parts and the divergence theorem, we shift the spatial derivatives onto the test function:
+% \begin{equation}
+%     \int_\Omega \varepsilon(u) : \nabla v 
+%     - \underbrace{\int_{\partial \Omega} v \cdot \left(\varepsilon(u) \hat{n}\right)}_{=0}
+%     - \int_\Omega p (\nabla \cdot v) 
+%     + \underbrace{\int_{\partial \Omega} p(v \cdot \hat{n})}_{=0} = 0
+% \end{equation}
+
+% In this formulation, we assume the boundary integral vanishes, with our choice of test function ($ v = 0$ on $\partial \Omega$). Furthermore, because $\varepsilon(u)$ is a symmetric tensor, its contraction with the gradient $\nabla  v$ is mathematically equivalent to its contraction with the symmetric part of that gradient, $\varepsilon( v)$. This is due to the fact that the double-dot product of a symmetric tensor and an antisymmetric tensor is identically zero. Thus, the momentum equation simplifies to:
+% \begin{equation}
+%     \int_\Omega \varepsilon(u) : \varepsilon( v) \,   - \int_\Omega p (\nabla \cdot  v) \,   = 0
+% \end{equation}
+
+% To close the mixed system, we enforce the incompressibility constraint $\nabla \cdot u = 0$. Multiplying by a scalar pressure test function $q$ and integrating over the domain, we obtain:
+% \begin{equation}
+%     \int_\Omega q (\nabla \cdot u) \,   = 0
+% \end{equation}
+
+% For the Batchelor's model, we find $(u, p) \in X \times Q$ such that for all $(v, q) \in V \times Q$:
+% \begin{equation*}
+%      \begin{cases}
+%             \begin{aligned}
+%                 a(u, v) \; +\; &b(v, p) &&= 0 \\
+%         &b(u,q) &&= 0
+%             \end{aligned}
+%         \end{cases}
+% \end{equation*} 
+% where the continuous bilinear forms are defined as:
+% \begin{align*}
+%     a(u, v) = \int_\Omega  \varepsilon(u) : \varepsilon(v),  
+%     \;\;\;
+%     b(v, p) = -\int_\Omega p (\nabla \cdot v). 
+% \end{align*}
+
+% Hence, the Galerkin FEM is not applicable. 
+
+%  {In the presence of non-homogeneous Dirichlet boundary conditions on the boundaries $\Gamma$, the true velocity solution $u$ must belong to the affine trial space defined by:
+% \begin{equation}
+%     V_g = \left\{ v \in [H^1(\Omega)]^2 : v|_{\Gamma} = g \right\}
+% \end{equation}
+% where $g \neq 0$ represents the prescribed boundary velocities (such as the tangential subduction speed on the slab surface). Crucially, $V_g$ is not a closed linear vector subspace because it lacks the zero element ($0 \notin V_g$). Because the classical Galerkin finite element approximation requires the trial space and the test space to be identical linear spaces to ensure well-posedness via the Lax-Milgram theorem, a direct implementation is mathematically invalid \cite{brenner2008mathematical} \cite{quarteroni2010numerical}.}
+
+%  {To restore the symmetric vector space structure required by the Galerkin framework, we apply a boundary homogenization procedure known as the \textit{lifting technique} \cite{ern2013theory}. We invoke the property of the trace operator $\gamma_0$, which guarantees the existence of a continuous lifting function (or extension) $\widetilde{u} \in [H^1(\Omega)]^2$ such that $\gamma_0(\widetilde{u}) = g$. We then decompose the target velocity field $u$ into a homogeneous component $w$ and the fixed lifting extension.}  {To ensure strict well-posedness and avoid an overdetermined system for the exact analytical velocity match $u_e$, an artificial pressure field $p_e \in Q$ is structurally incorporated into the continuous system. This modifies the framework to satisfy the variational coupling relation $a(u_e, v) + b(v, p_e) = 0$ for all $v \in V$, instead of enforcing $a(u_e, v) = 0$. While this consistency revision preserves the discrete finite element computational layouts seamlessly without breaking down the existing program structure, it guarantees rigorous variational matching and mathematical validation across all components of the solution space.}

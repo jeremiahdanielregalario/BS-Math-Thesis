@@ -1,0 +1,80 @@
+# ---------------------------------------------------------------
+# LaTeX build artifacts
+# ---------------------------------------------------------------
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.synctex(busy)
+*.toc
+*.xdv
+*.dvi
+*.ps
+# tcolorbox / listings lists (e.g. "List of FreeFem++ codes")
+*.ffcodes
+*.lol
+*.listing
+*.tcbtemp
+# minted cache
+_minted*/
+*.pyg
+# hyperref / misc
+*.nav
+*.snm
+*.vrb
+*.idx
+*.ilg
+*.ind
+*.glo
+*.gls
+*.glg
+*.ist
+*.acn
+*.acr
+*.alg
+*.loa
+*.thm
+# latexmk / build output folders
+build/
+out/
+
+# Compiled thesis PDF (rebuild from source with `latexmk -pdf main.tex`)
+/main.pdf
+
+# ---------------------------------------------------------------
+# Template / institutional reference material (not thesis content,
+# not included by main.tex)
+# ---------------------------------------------------------------
+Thesis-docs/
+
+# ---------------------------------------------------------------
+# Editors and OS files
+# ---------------------------------------------------------------
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+*~
+*.swp
+*.bak
+*.backup
+*.sav
+.vscode/
+.idea/
+*.sublime-workspace
+
+# ---------------------------------------------------------------
+# Secrets / local config (never commit)
+# ---------------------------------------------------------------
+.env
+.env.*
+*.pem
+*.key

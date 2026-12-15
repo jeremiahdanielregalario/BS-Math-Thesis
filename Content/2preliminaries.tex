@@ -1,0 +1,424 @@
+\chapter[Preliminaries]{Preliminaries}
+\label{chap:typing}
+
+This chapter presents the foundations necessary for the formulation and analysis of the finite element method. We begin by establishing the fundamental notation and conventions used throughout this work. Following this, we review key concepts from Lebesgue measure theory and integration, which are essential for defining function spaces rigorously. We then introduce $L^p$ spaces and the concept of weak derivatives, which form the core of the weak formulation of partial differential equations. Finally, we review essential vector calculus operators and matrix analysis tools, including coordinate transformations.
+
+\section{Notation and Conventions}
+This section establishes the foundational notation and conventions adopted throughout this manuscript. To ensure clarity and consistency in the presentation of the governing partial differential equations and their associated function spaces, we outline the standard definitions for number sets and differential operators.
+
+We define the set of natural numbers as
+$\mathbb{N} := \{1,2,3, \dots\},$
+while we define $\mathbb{N}_0 := \mathbb{N} \cup \{0\}$. 
+Throughout this document, to simplify the presentation of partial differential equations and function spaces, we adopt a compact notation for partial derivatives. For a sufficiently smooth function $u$ depending on spatial coordinates $(x_1, \dots, x_n)$, the first-order partial derivative with respect to $x_i$ is denoted as:
+\begin{equation*}
+    \partial_{x_i} u \equiv \partial_i u := \frac{\partial u}{\partial x_i}.
+\end{equation*}
+Higher-order derivatives follow naturally. For example, the second-order unmixed and mixed partial derivatives are written as:
+\begin{equation*}
+    \partial_{x_i x_i} u \equiv \partial_{ii} u \equiv \partial_i^2 u := \frac{\partial^2 u}{\partial x_i^2}, \quad \text{and} \quad \partial_{x_i x_j} u \equiv \partial_{ij} u := \frac{\partial^2 u}{\partial x_i \partial x_j}.
+\end{equation*}
+Additionally, the gradient vector and Laplace operator applied to a scalar function $u$ are denoted by $\nabla u$ and $\Delta u$, respectively.  Lastly, for a set $\Omega$, we denote $\overline{\Omega}$ as its \emph{closure}.
+
+
+\section{Lebesgue Integration}
+
+This section covers several foundational concepts in real analysis, building from measurable sets up to $L^p$ spaces. Throughout this discussion, we assume $\Omega \subseteq \mathbb{R}^n$ where $n \in \mathbb{N}$.
+
+To establish the Lebesgue outer measure on $\mathbb{R}^n$, we first define the concept of a cuboid. A set $C \subseteq \mathbb{R}^n$ is considered a \emph{cuboid} if it is a (Cartesian) product of $n$ intervals in $\mathbb{R}$. Naturally, an \emph{open cuboid} is a product of $n$ open intervals.
+
+For a given cuboid $C = I_1 \times \cdots \times I_n \subseteq \mathbb{R}^n$, where each $I_k$ is an interval, its volume depends on its bounds. If any interval $I_k$ is unbounded, the volume of $C$ is defined as $+\infty$. Conversely, if $C$ is bounded, each $I_i$ has finite endpoints $a_i, b_i \in \mathbb{R}$, and the volume is calculated as:
+\begin{equation*}
+    |C| = \prod_{i=1}^n |b_i - a_i|.
+\end{equation*}
+
+Using this notion of volume, we construct the Lebesgue \emph{outer measure}. This function, denoted as $m^*: \mathcal{P}(\mathbb{R}^n) \to [0,+\infty]$, assigns a size to any subset of $\mathbb{R}^n$ and is defined by the infimum of the sum of volumes of open cuboids covering the set:
+\begin{equation*}
+    m^* (E) := \inf \left\{\sum_{k=1}^{\infty} |C_k| : E \subseteq \bigcup_{k=1}^{\infty} C_k, \text{ where each $C_k$ is an open cuboid } \right\}.
+\end{equation*}
+The outer measure possesses several key properties:
+\begin{itemize}
+    \item[(i)] %{Empty set:} 
+    $m^*(\varnothing) = 0$.
+    \item[(ii)] %{Monotonicity:} 
+    If $E \subseteq F \subseteq \mathbb{R}^n$, then $m^*(E) \leq m^*(F)$.
+    \item[(iii)] %{Countable subadditivity:} 
+    If $\{E_k\}_{k=1}^{\infty} \subset \mathcal{P}(\mathbb{R}^n)$, then $m^*\left(\bigcup_{k=1}^{\infty} E_k\right) \leq \sum_{k=1}^\infty m^*(E_k)$.
+\end{itemize}
+
+\begin{example} 
+Let $A = \bigcup_{i=1}^\infty \{x_i\} \subset \mathbb{R}^n$ be a countable set. We note that the outer measure of a singleton is zero, $m^*(\{x_i\}) = 0$. To see this, for any $\varepsilon > 0$, we can enclose $x_i$ in an open cuboid $C\left(x_i,s(\varepsilon,n)\right)$ centered at $x_i$ with side lengths $s(\varepsilon,n):={\varepsilon^{1/n}}/{2^{i/n}}$. This ensures $\{x_i\} \subset C\left(x_i, s(\varepsilon,n)\right)$.
+The volume of this cuboid is $\left|C\left(x_i, s(\varepsilon,n)\right)\right| = \varepsilon/2^i$. Recall that for $x \geq 0$, if $x \leq \varepsilon$ for any $\varepsilon >0$, then $x = 0$. 
+By the definition of outer measure and countable subadditivity, we have:
+% \begin{align*}
+%     0 &\leq m^*(A) \\ &\leq m^* \left(\bigcup_{i=1}^\infty C\left(x_i, \frac{\varepsilon^{1/n}}{2^{i/n}}\right)\right) \\ &\leq \sum_{i=1}^\infty m^*\left(C\left(x_i, \frac{\varepsilon^{1/n}}{2^{i/n}}\right)\right) \\ &= \sum_{i=1}^\infty \frac{\varepsilon}{2^i} \\ &= \varepsilon.
+% \end{align*}
+$$0 \leq m^*(A) \leq m^* \left(\bigcup_{i=1}^\infty C\left(x_i, \frac{\varepsilon^{1/n}}{2^{i/n}}\right)\right) \leq \sum_{i=1}^\infty m^*\left(C\left(x_i, \frac{\varepsilon^{1/n}}{2^{i/n}}\right)\right) = \sum_{i=1}^\infty \frac{\varepsilon}{2^i}= \varepsilon.$$
+Therefore, by subadditivity, $m^*(A) = 0$. From this, we conclude that any countable set has an outer measure of zero; for instance, $m^*(\mathbb{N}) = m^*(\mathbb{Z}) = m^*(\mathbb{Q}) = 0$.
+\end{example}
+
+Building on outer measure, we restrict our focus to sets that behave well under measure theoretic operations. According to Carathéodory's Criterion, a set $E \subseteq \mathbb{R}^n$ is considered Lebesgue \emph{measurable} if, for any testing set $X \subseteq \mathbb{R}^n$, it splits $X$ additively:
+\begin{equation*}
+    m^* (X) = m^*(X \cap E) + m^* (X \setminus E).
+\end{equation*}
+Let $\mathcal{M}$ be the set of all Lebesgue measurable subsets of $\mathbb{R}^n$. The \emph{Lebesgue measure} function  $m : \mathcal{M} \to [0, +\infty]$ is defined as the restriction $m := m^* |_\mathcal{M}$.
+
+While not all subsets of $\mathbb{R}^n$ are measurable, the class of measurable sets is sufficiently vast that we will exclusively encounter them in this paper. This class forms a robust mathematical structure where:
+\begin{itemize}
+    \item[(i)] A set $E \subseteq \mathbb{R}^n$ is measurable if and only if its complement $E^c = \mathbb{R}^n \setminus E$ is measurable.
+    \item[(ii)] All open and closed sets in $\mathbb{R}^n$ are measurable. 
+    \item[(iii)] Countable unions and countable intersections of measurable sets are also measurable.
+\end{itemize}
+With measurable domains established, we can define measurable functions. Let $\Omega \subseteq \mathbb{R}^n$ be a measurable set and $C \subseteq \mathbb{R}^m$ be a cuboid. A function $f: \Omega \to \mathbb{R}^m$ is classified as \emph{measurable} if the preimage of any cuboid is a measurable set in $\Omega$; that is, the set
+\begin{equation*}
+    f^{-1} (C) = \{x \in \Omega : f(x) \in C\}
+\end{equation*}
+is measurable.
+% \begin{theorem}[Simple Approximation Lemma] 
+% Let $f: \Omega \to \mathbb{R}$ be a bounded and measurable function. Then for any $\varepsilon > 0$, there exist simple functions $\varphi_\varepsilon$ and $\psi_\varepsilon$ defined on $\Omega$ such that:
+% \begin{equation*}
+%     \varphi_\varepsilon \leq f \leq \psi_\varepsilon, \quad \text{and } \quad 0 \leq \psi_\varepsilon - \varphi_\varepsilon < \varepsilon \quad \text{ on } \Omega.
+% \end{equation*}
+% \end{theorem}
+When analyzing these functions, it is often useful to look at where the function is non-zero. The \emph{support} of a function $f: \Omega \to \mathbb{R}$, denoted by $\operatorname{supp} f$, is defined as the closure in $\Omega$ of the subset $\{x \in \Omega : f(x) \neq 0\}$. If the Lebesgue measure of the support is finite, meaning $m(\operatorname{supp} f) < \infty$, the function is said to be of \emph{finite support}.
+
+
+
+The foundation of Lebesgue integration relies on the approximation of nonnegative measurable functions by simple functions. A simple function is defined as a real-valued measurable function that attains only a finite number of distinct values, often expressed as a finite linear combination of indicator functions defined over measurable sets. A fundamental result in Lebesgue measure theory establishes that for any nonnegative measurable function $f: \Omega \to [0,\infty]$, there exists a monotonically increasing sequence $\{g_n\}_{n \in \mathbb{N}}$ of nonnegative, simple, finitely supported functions such that $0 \leq g_1 \leq g_2 \leq \dots \leq f$, which converges pointwise to $f$ everywhere on $\Omega$. Building upon this approximation property, the \emph{Lebesgue integral} of a nonnegative measurable function $f$ over $\Omega$ is rigorously defined as the supremum of the integrals of all such simple functions bounding it from below:
+\begin{equation*}
+    \int_\Omega f := \sup \left\{\int_\Omega g : g \text{ is a simple, nonnegative function such that } g \leq f \right\}.
+\end{equation*}
+To extend this definition to general measurable functions defined on $\Omega$, we decompose the function into its positive and negative parts, $f^\pm := \max\{\pm f, 0\}$. Provided that at least one of the integrals $\int_\Omega f^+$ or $\int_\Omega f^-$ is finite, the \emph{Lebesgue integral} of $f$ over $\Omega$ is:
+\begin{equation*}
+    \int_\Omega f = \int_\Omega f^+ - \int_\Omega f^-.
+\end{equation*}
+Furthermore, we say that the function $f$ is \emph{Lebesgue-integrable} specifically when both $\int_\Omega f^+ < \infty$ and $\int_\Omega f^- < \infty$.
+
+A crucial concept in this framework is the notion of properties holding \emph{almost everywhere} (a.e.). A property is said to hold almost everywhere on $\Omega$ if it holds everywhere except on some zero measure subset $\Omega_0 \subset \Omega$ ($m(\Omega_0) = 0$).
+Using this terminology, a fundamental property of the Lebesgue integral is that $\int_\Omega |f| = 0$ if and only if $f = 0$ a.e. on $\Omega$. Additionally, the Lebesgue integral serves as a robust generalization of classical calculus: if the Riemann integral of a function exists, it is guaranteed to equal its Lebesgue integral.
+
+Throughout the rest of this paper, the integrals are understood to be in the \emph{Lebesgue} sense.
+
+
+
+\section{$L^p$ Spaces and Weak Derivatives}
+
+This section introduces the fundamental function spaces and generalized derivatives required for the rigorous mathematical formulation of partial differential equations. To establish this framework, we first review Lebesgue spaces ($L^p$ spaces) and key integrability concepts. Building upon these function spaces and utilizing compactly supported smooth test functions, we then introduce the notion of weak derivatives. By relaxing classical smoothness requirements, weak derivatives allow us to make sense of differential equations for a broader class of functions, which is a crucial step in constructing the weak formulations used in finite element analysis.
+
+We begin by defining the space of test functions. For $k \in \mathbb{N}_0$, we denote $C^k (\Omega)$ as the space of functions with continuous partial derivatives up to order $k$. This means that $C^0(\Omega)$ is the space of continuous functions defined on $\Omega$ and $C^\infty (\Omega)$ is the space of functions defined on $\Omega$ with continuous partial derivatives for any order.    Let $C^\infty_0 (\Omega)$ be the subspace of $C^\infty (\Omega)$ such that any element $f$ has compact support, i.e. $\text{supp}(f) \subseteq \Omega$, is compact. 
+
+To formally define Lebesgue spaces, we must first establish the concept of an essential bound. For a measurable function $f$ defined on $\Omega$, a real number $M \in \mathbb{R}$ is considered an essential bound if $|f(x)| \leq M$ for almost every $x \in \Omega$. Building on this, we can define the standard norms. For any real number $1 \leq p < \infty$, the $L^p$-norm of a measurable function $f$ is given by
+\begin{equation*}
+    \|f\|_{p} = \left(\int_\Omega |f|^p\right)^{1/p}.
+\end{equation*}
+In the limiting case where $p = \infty$, the $L^\infty$-norm is defined as the essential supremum of $f$, which is the infimum of all essential bounds:
+\begin{equation*}
+    \|f\|_\infty = \text{ess sup }f := \inf{\{M \in \mathbb{R} : |f(x)| \leq M \; \text{a.e.} \; x \in \Omega\}}.
+\end{equation*}
+
+With these norms established, we can define the $L^p$ spaces. A measurable function $f: \Omega \rightarrow \mathbb{R}$ is said to be $p$-integrable if its $L^p$-norm is finite, meaning $\|f\|_{p} < \infty$. For $p \in [1, \infty)$, the space of all $p$-integrable functions defined on $\Omega$ is denoted by $L^p (\Omega)$. Equivalently, we can write this as
+\begin{equation*}
+    L^p (\Omega) := \left\{f: \Omega \to \mathbb{R} : \int_\Omega |f|^p < \infty \right\}.
+\end{equation*}
+Similarly, for $p = \infty$, the space consists of all essentially bounded functions:
+\begin{equation*}
+    L^\infty (\Omega) := \left\{f: \Omega \to \mathbb{R} : \exists M > 0 \text{ s.t. } |f| < M \text{ a.e. in } \Omega \right\}.
+\end{equation*}
+
+In many theoretical applications, global integrability is too strict of a requirement. A measurable function $f$ is therefore said to be locally $p$-integrable if, for any compact subset $K \subseteq \Omega$, the integral $\int_K |f|^p$ is finite. The space of all locally $p$-integrable functions is denoted by $L^p_\text{loc}(\Omega)$. Notably, global integrability naturally implies local integrability, so we always have the inclusion $L^p(\Omega) \subset L^p_\text{loc}(\Omega)$ for $p \in [1, \infty)$.
+
+Before defining weak derivatives, we must recall two foundational results from real analysis. The first is a vanishing theorem that guarantees that functions integrating to zero against any test function must be zero almost everywhere.
+
+\begin{lemma}[Vanishing Integral] 
+    Let $\Omega \subseteq \mathbb{R}^n$ be open, and let $v \in L^1_\text{loc} (\Omega)$. Then
+    \begin{equation*}
+        \int_\Omega v \varphi = 0, \quad \forall \varphi \in C_0^\infty (\Omega) \quad \iff \quad v = 0 \text{ a.e. in } \Omega. 
+    \end{equation*}
+    \label{thm:vanishing}
+\end{lemma}
+
+The second foundational result is a fundamental convergence theorem that dictates when we are permitted to pass limits inside an integral.
+\begin{theorem}[Lebesgue Dominated Convergence Theorem]
+    Let $\{f_n : \Omega \to \mathbb{R}\}$ be a sequence of measurable functions on $\Omega$. Suppose that there exists an integrable function $g: \Omega \to [0, \infty]$ such that $|f_n| \leq g$ on $\Omega$ for all $n$. If $f_n \to f$ pointwise on $\Omega$, then $f: \Omega \to \mathbb{R}$ is integrable and
+    \begin{equation*}
+        \lim_{n \to \infty} \int_\Omega f_n = \int_\Omega f = \int_\Omega \lim_{n \to \infty } f_n.
+    \end{equation*}
+    \label{thm:LDCT}
+\end{theorem}
+
+Now that we have established the necessary functional framework, we are equipped to define the weak derivative. Let $\Omega \subseteq \mathbb{R}^n$ be open, and let $u, v \in L^1_\text{loc}(\Omega)$. We say that $v$ is the \emph{weak partial derivative} of $u$ in the $i$-th direction if it satisfies the following relation for all test functions $\varphi \in C_0^\infty (\Omega)$:
+\begin{equation*}
+    \int_\Omega u \partial_i \varphi = -\int_\Omega v \varphi.
+\end{equation*}
+When this holds, we write $\partial_i u := v$. This concept generalizes naturally to higher-order derivatives using multi-indices. Let $\alpha \in \mathbb{N}^n_0$ be a multi-index with length $|\alpha| = \alpha_1 + \cdots + \alpha_n$. We say that $v$ is the weak $\alpha$-th partial derivative of $u$, denoted $\partial^\alpha u := \partial_1^{\alpha_1} \cdots \partial_n^{\alpha_n} u := v$, if
+\begin{equation*}
+    \int_\Omega u  \partial^\alpha \varphi = (-1)^{|\alpha|} \int_\Omega v \varphi, \quad \forall \varphi \in C^\infty_0 (\Omega).
+\end{equation*}
+For consistency, the zero-th order derivative is defined as the function itself, $\partial^{(0,\dots, 0)} u := u$. A crucial property of the weak derivative is that, when it exists, it is unique up to a set of measure zero. We formally state and prove this below.
+
+\begin{theorem}[Uniqueness]
+    Let $u \in L^1(\Omega)$. If $u$ has a weak $\alpha$-th partial derivative, then it is uniquely defined.
+\end{theorem}
+
+\begin{proof}
+    Let $v_1, v_2 \in L^1_\text{loc} (\Omega)$ be two weak $\alpha$-th partial derivatives of $u$. By definition, we have
+    \begin{equation*}
+        \int_\Omega v_1 \varphi  = (-1)^{|\alpha|} \int_{\Omega} u \partial^{\alpha} \varphi = \int_{\Omega} v_2 \varphi, \quad \forall \varphi \in C^\infty_0 (\Omega). 
+    \end{equation*}
+    Rearranging this yields $\int_\Omega (v_1 - v_2) \varphi = 0$ for all $\varphi \in C^\infty_0 (\Omega)$. By the vanishing integral property (Theorem \ref{thm:vanishing}), it follows that $v_1 - v_2 = 0$ a.e. in $\Omega$. Thus, $v_1 = v_2$ in $L^1 (\Omega)$, confirming uniqueness.
+\end{proof}
+
+To illustrate these concepts, let us look at two one-dimensional examples on the domain $\Omega = (-1,1)$. The first demonstrates how a continuous, non-differentiable function can possess a weak derivative, while the second shows that discontinuous functions (with jumps) fail to have weak derivatives in $L^1_\text{loc}$.
+
+\begin{example}[1D Weak Derivatives]
+    Let $\Omega = (-1,1) \subset \mathbb{R}$. 
+
+    \begin{enumerate}
+        \item[(i)] Consider a continuous function $u \in C^0 (\Omega)$ defined by
+        \begin{equation*}
+            u(x) = \begin{cases}
+                0, \quad \text{if } x < 0 \\
+                x, \quad \text{otherwise.}
+            \end{cases}.
+        \end{equation*}
+        For any test function $\varphi \in C^\infty_0 (\Omega)$, integration by parts yields
+        \begin{equation*}
+            \int_{-1}^{1} u \partial_x \varphi = \int_0^1 x \partial_x \varphi = - \int_0^1 \varphi = -\int_{-1}^1 v \varphi,
+        \end{equation*}
+        where $v(x) = 1$ for $x > 0$ and $v(x) = 0$ for $x < 0$. Therefore, $v$ is the weak derivative of $u$. (Notice that a function $\tilde{v}$ defined by $\tilde{v}(x) = 0$ if $x < 0$, $\tilde{v}(0) = \frac{1}{2}$, and $\tilde{v}(x) = 1$ if $x > 0$ is also a weak derivative of $u$, because $v = \tilde{v}$ a.e. in $\Omega$; they coincide in the Lebesgue sense). 
+
+        \item[(ii)] Now consider a function $u \in L^1 (\Omega)$ that is piecewise smooth but exhibits a jump at $x = 0$:
+        \begin{equation*}
+            u(x) = \begin{cases}
+                -1, \quad \text{if } x < 0 \\
+                x, \quad \text{otherwise.}
+            \end{cases}.
+        \end{equation*}
+        This function does not have a weak derivative.
+
+        \begin{proof}
+            Suppose, for the sake of contradiction, that $u$ does have a weak derivative. Then there exists $v \in L^1_\text{loc}(\Omega)$ such that $\partial_x u = v$. For any $\varphi \in C_0^\infty (\Omega)$, we would have 
+            \begin{equation*}
+                \int_{-1}^1 v \varphi = - \int_{-1}^1 u \partial_x \varphi = \int_{-1}^0 \partial_x \varphi - \int_{0}^1 x \partial_x \varphi = \varphi(0) + \int_0^1 \varphi.
+            \end{equation*}
+            Consider a sequence of test functions $\{\varphi_n\}_{n \in \mathbb{N}} \subset C^\infty_0 (\Omega)$ constructed such that $0 \leq \varphi_n(x) \leq 1$ for all $x \in \Omega$, $\varphi_n(0) = 1$, and $\varphi_n \to 0$ a.e. in $\Omega$. 
+
+            To apply Lebesgue's Dominated Convergence Theorem (Theorem \ref{thm:LDCT}), we choose appropriate dominating functions. On the interval $(0,1)$, we can use $g_1(x) \equiv 1 \in L^1((0,1))$, allowing us to evaluate the integral as $\lim_{n \to \infty}\int_{(0,1)} \varphi_n = \int_{(0,1)} 0 = 0$. For the integral involving $v$, let $K = \overline{\bigcup_{n \in \mathbb{N}} \text{supp } \varphi_n} \subseteq \Omega$. Since $v \in L^1_{\text{loc}}(\Omega)$, $|v|$ is integrable on $K$. Because $0 \leq |v \varphi_n| \leq |v|$ and $v \varphi_n \to 0$ on $K$, we can use $g_2 = |v|$ as our dominating function. 
+            
+            Taking the limit as $n \to \infty$ on our initial assumption equation yields:
+            \begin{equation*}
+                1 = \lim_{n \to \infty} \varphi_n(0) = \lim_{n \to \infty} \left( \int_{-1}^1 v \varphi_n - \int_0^1 \varphi_n  \right) = 0 - 0 = 0.
+            \end{equation*}
+            This implies $1 = 0$, which is a contradiction. Therefore, $u$ cannot have a weak derivative.
+        \end{proof}
+    \end{enumerate}
+\end{example}
+
+Note that throughout the rest of this paper, the derivatives are understood to be in the \emph{weak} sense.
+
+\section{Differential Operators and Matrix Analysis}
+
+This section reviews fundamental differential operators from vector calculus and essential operations from matrix analysis required for the subsequent formulations.
+
+Throughout this manuscript, standard variable naming convention is utilized for both scalar and vector quantities to simplify the presentation. Specifically, vector-valued functions (e.g., $u, v$), spatial coordinates, and matrices are denoted without boldface typography (e.g., $\mathbf{u}, \mathbf{v}$) or overhead arrows (e.g., $\vec{u}, \vec{v}$). Similarly, the symbol $0$ is used universally to represent the s\textit{calar zero}, the \textit{zero vector}, or the \textit{zero matrix}. The precise algebraic nature and dimension of these variables are inferred directly from the functional spaces to which they belong and the surrounding mathematical context. Furthermore, the notations $(x_1, \dots, x_n)$ and $\begin{bmatrix} x_1 & x_2 & \dots & x_n \end{bmatrix}^\top$ are used interchangeably in this paper to denote column vectors in $\mathbb{R}^n$.
+
+We begin by defining the vector differential operator $\nabla$ on $\mathbb{R}^n$:
+\[
+    \nabla := \begin{bmatrix} \partial_{1} & \partial_{2} & \cdots & \partial_{n} \end{bmatrix}^\top.
+\]
+Applying this operator to a scalar function $u: \Omega \subseteq \mathbb{R}^n \to \mathbb{R}$ yields the \emph{gradient} of $u$, defined as the vector field
+\[
+     \nabla u := \begin{bmatrix} \partial_{1} u & \partial_{2} u & \cdots & \partial_{n} u \end{bmatrix}^\top.
+\]
+When generalized to a vector-valued function $u: \Omega \subseteq \mathbb{R}^n \to \mathbb{R}^m$, where $$u = \begin{bmatrix} u_1 & u_2 & \cdots & u_m \end{bmatrix}^\top,$$ the gradient forms a matrix (the \emph{Jacobian}), calculated as the outer product of the nabla operator and the vector $u$:
+\[
+    \nabla u :=   \begin{bmatrix} 
+        u_1 \\ u_2 \\ \vdots \\ u_m 
+    \end{bmatrix} \begin{bmatrix} 
+        \partial_{1} & \partial_{2} & \cdots & \partial_{n} 
+    \end{bmatrix} = \begin{bmatrix} 
+        \partial_{1} u_1 & \partial_{2} u_1 & \cdots & \partial_{n} u_1 \\ 
+        \partial_{1} u_2 & \partial_{2} u_2 & \cdots & \partial_{n} u_2 \\ 
+        \vdots & \vdots & \ddots & \vdots \\ 
+        \partial_{1} u_m & \partial_{2} u_m & \cdots & \partial_{n} u_m 
+    \end{bmatrix}.
+\]
+
+Another key operator is the divergence. Given a vector field $u: \Omega \subseteq \mathbb{R}^n \to \mathbb{R}^n$, represented as $$ u = \begin{bmatrix} u_1 & u_2 & \cdots & u_n \end{bmatrix}^\top,$$ the \emph{divergence} of $u$ is the scalar quantity given by the inner product of the nabla operator and $u$:
+\[
+    \nabla \cdot u := \text{tr}(\nabla u) =  \sum_{i=1}^n \partial_{i} u_i.
+\]
+Similarly, for $u: \Omega \subseteq \mathbb{R}^n \to \mathbb{R}^3$, represented as $u = \begin{bmatrix} u_1 & u_2 & u_3 \end{bmatrix}^\top,$ the \emph{curl} of $u$ is defined via the formal cross product of the nabla operator and $u$.  $$    \nabla \times u := \begin{vmatrix} 
+        \hat{\imath} & \hat{\jmath} & \hat{k} \\ 
+        \partial_{1} & \partial_{2} & \partial_{3} \\ 
+        u_1 & u_2 & u_3 
+    \end{vmatrix} = \begin{bmatrix} 
+        \partial_{2} u_3 - \partial_{3} u_2 \\ 
+        \partial_{3} u_1 - \partial_{1} u_3 \\ 
+        \partial_{1} u_2 - \partial_{2} u_1 
+    \end{bmatrix},$$
+    where  $\hat{\imath}, \hat{\jmath}$, and $\hat{k}$ are the the standard basis vectors of $\mathbb{R}^3$.
+Furthermore, the \emph{Laplace operator}, or \emph{Laplacian}, is formed by taking the divergence of the gradient:
+\[
+    \Delta := \nabla \cdot \nabla = \nabla^2 = \sum_{i=1}^n \partial_{i}^2.
+\]
+
+Customarily, we use the \textit{semicolon notation} $(r; \theta)$ for polar coordinates while the standard comma notation $(x, y)$ for 2D cartesian coordinates. In 2D Cartesian coordinates, for a sufficiently smooth function $\psi: \Omega \subseteq \mathbb{R}^2 \to \mathbb{R}$, the gradient simplifies to:
+\[
+    \nabla \psi(x, y) = \begin{bmatrix} \partial_x \psi(x, y) \\ \partial_y \psi(x, y) \end{bmatrix}.
+\]
+
+Since our later analyses of cornerflow will utilize polar coordinates, it is instructive to express the Laplacian 
+\[
+    \Delta \psi = \partial^2_x \psi + \partial^2_y \psi
+\] 
+in this system. To achieve this, we apply the multivariable chain rule using the coordinate transformations $x = r \cos \theta$ and $y = r \sin \theta$. These transformations yield the inverse relations $r = \sqrt{x^2 + y^2}$ and $\theta = \arctan(y/x)$. Differentiating these provides the necessary partial derivatives:
+\begin{align*}
+    \partial_x r &= \cos \theta, & \partial_y r &= \sin \theta, \\
+    \partial_x \theta &= -\frac{\sin \theta}{r}, & \partial_y \theta &= \frac{\cos \theta}{r}.
+\end{align*}
+
+Using these relations, the first partial derivatives of $\psi(r, \theta)$ with respect to $x$ and $y$ become:
+\begin{align*}
+    \partial_x \psi &= \cos \theta \, \partial_r \psi - \frac{\sin \theta}{r} \partial_\theta \psi, \\
+    \partial_y \psi &= \sin \theta \, \partial_r \psi + \frac{\cos \theta}{r} \partial_\theta \psi.
+\end{align*}
+To find the second derivatives, we apply the operators to themselves. By carefully applying the product and chain rules, we obtain:
+\begin{align*}
+    \partial^2_x \psi &= \cos^2 \theta \, \partial^2_r \psi + \frac{\sin^2 \theta}{r} \partial_r \psi + \frac{\sin^2 \theta}{r^2} \partial^2_\theta \psi - \frac{2 \sin \theta \cos \theta}{r} \partial^2_{r\theta} \psi + \frac{2 \sin \theta \cos \theta}{r^2} \partial_\theta \psi, \\
+    \partial^2_y \psi &= \sin^2 \theta \, \partial^2_r \psi + \frac{\cos^2 \theta}{r} \partial_r \psi + \frac{\cos^2 \theta}{r^2} \partial^2_\theta \psi + \frac{2 \sin \theta \cos \theta}{r} \partial^2_{r\theta} \psi - \frac{2 \sin \theta \cos \theta}{r^2} \partial_\theta \psi.
+\end{align*}
+
+Summing these two equations to form the Laplacian, the mixed partial terms and cross terms perfectly cancel each other out. Applying the Pythagorean identity $\sin^2 \theta + \cos^2 \theta = 1$ to the remaining terms, we get:
+\[
+    \Delta \psi = \partial^2_r \psi + \frac{1}{r} \partial_r \psi + \frac{1}{r^2} \partial^2_\theta \psi.
+\]
+Notice that by the product rule, the first two terms can be collapsed into a single derivative operator. Thus, the Laplacian in polar coordinates elegantly simplifies to:
+\[
+    \Delta \psi = \frac{1}{r} \partial_r \left( r \partial_r \psi \right) + \frac{1}{r^2} \partial^2_\theta \psi.
+\]
+
+Beyond differential operators, formulating the governing equations also requires specific matrix operations. For instance, any square matrix $M \in \mathbb{R}^{n \times n}$ can be uniquely decomposed into the sum of a symmetric and an antisymmetric part:
+\[
+    M = M_S + M_A.
+\]
+Here, $M_S$ represents the symmetric part of $M$, and $M_A$ represents the antisymmetric part, defined respectively as:
+\[
+    M_S = \frac{1}{2} (M + M^\top), \quad M_A = \frac{1}{2} (M - M^\top).
+\]
+For the rest of the paper, we will frequently denote the symmetric part of the gradient of a function $u$ as:$$\varepsilon(u) := (\nabla u)_S.$$
+
+Finally, we define the double dot product, an operation essential for contracting stress and strain-rate tensors. For two matrices $A = [a_{ij}]$ and $B = [b_{ij}]$ in $\mathbb{R}^{m \times n}$, their double dot product is the scalar obtained by summing the products of their corresponding entries:
+\[
+    A : B = \sum_{i=1}^m \sum_{j=1}^n a_{ij} b_{ij}.
+\]
+Alternatively, this operation can be expressed using the matrix trace operator, where $A: B = \text{tr}(A^\top B) = \text{tr}(A B^\top) = B : A$.
+
+
+
+
+% \chapter[Preliminaries: PDEs and Sobolev Spaces]{PDEs and Sobolev Spaces}
+% \label{chap:compiling}
+
+\section{Integer-order Sobolev Spaces}
+
+This section introduces integer-order Sobolev spaces, which are fundamental to the modern theory of partial differential equations and the finite element method. Sobolev spaces provide a rigorous framework by combining $L^p$ integrability with the concept of weak derivatives. These spaces are the natural setting for defining and finding weak solutions to our governing equations.
+
+Building upon the definition of locally integrable functions, we define the standard Sobolev space for an open domain $\Omega \subseteq \mathbb{R}^n$. For any integer $m \in \mathbb{N}$ and extended real number $p \in [1, \infty]$, the Sobolev space $W^{m, p} (\Omega)$ consists of functions whose weak derivatives up to order $m$ are all $p$-integrable. Formally, we have:
+\[
+    W^{m, p} (\Omega) := \{ v \in L^1_\text{loc} (\Omega) : \partial^\alpha v \in L^p (\Omega), \forall \alpha \in \mathbb{N}^n_0 \text{ s.t. } |\alpha| \leq m\},
+\]
+where the derivatives are understood in the weak sense.
+
+A particularly important case arises when $p = 2$, as the resulting spaces are Hilbert spaces equipped with an inner product. These spaces are denoted by $H^m (\Omega) := W^{m, 2} (\Omega)$.
+
+\begin{example}[$H^1(\Omega)$]
+To illustrate, taking $m = 1$ and $p = 2$ yields the space of functions that are square-integrable and possess square-integrable first-order weak derivatives:
+\begin{equation}
+    H^1 (\Omega) := W^{1,2}(\Omega) = \{v \in L^2 (\Omega) : \partial_i v \in L^2 (\Omega), \forall i \in \{1, \dots, n\}\}. \label{H1}
+\end{equation}
+\end{example}
+
+A crucial property of Sobolev spaces, particularly $H^1(\Omega)$, is that they permit the generalization of classical integration by parts. In the context of the finite element method, this allows us to transfer spatial derivatives from an unknown trial function to a smooth test function, effectively lowering the differentiability requirements of our solution. This operation relies on the Gauss-Green formula, which connects the behavior of a function within the interior of the domain to its boundary.
+
+\begin{theorem}[Gauss-Green's Formula]
+Let $\Omega \subseteq \mathbb{R}^d$ and $u, v \in H^1 (\Omega)$ and let $\hat{n} =\begin{bmatrix}
+    n_1 & \cdots & n_d
+\end{bmatrix}^\top \in \mathbb{R}^d$ be the outward-pointing unit normal vector to the boundary $\partial \Omega$. Then, for any spatial direction $i \in \{1, \dots, d\}$,
+\[
+    \int_\Omega (\partial_i u) v  = -\int_\Omega u \partial_i v  + \int_{\partial \Omega } u n_i v .
+\]
+\end{theorem}
+
+To see how the Gauss-Green formula operates in practice, consider a simple one-dimensional scenario where the boundary contributions become discrete point evaluations.
+
+\begin{example}[1D Gauss-Green Formula]
+Let the domain be the open interval $\Omega = (0,1) \subset \mathbb{R}$. The boundary is simply the set of endpoints $\partial \Omega = \{0, 1\}$, with outward normal vectors $n(1) = 1$ and $n(0) = -1$. 
+
+Consider the functions $u(x) = x^2$ and $v(x) = x$. Both functions and their first derivatives are continuous on $[0,1]$, so they belong to $H^1(\Omega)$. Evaluating the left-hand side of the Gauss-Green formula directly yields:
+\[
+    \int_0^1 (\partial_x u) v \, \mathrm{d}x = \int_0^1 (2x)(x) \, \mathrm{d}x = \int_0^1 2x^2 \, \mathrm{d}x = \frac{2}{3}.
+\]
+
+Now, computing the right-hand side using the boundary terms, we first evaluate the volume integral:
+\[
+    -\int_0^1 u \partial_x v \, \mathrm{d}x = -\int_0^1 (x^2)(1) \, \mathrm{d}x = -\frac{1}{3}.
+\]
+
+Next, we evaluate the boundary integral. Since the boundary consists of just two points, the integral reduces to a sum evaluated at $x=1$ and $x=0$:
+\[
+    \int_{\partial \Omega} u n_x v \, \mathrm{d}s = u(1)n(1)v(1) + u(0)n(0)v(0) = (1^2)(1)(1) + (0^2)(-1)(0) = 1.
+\]
+
+Summing the right-hand side components, we get $-\frac{1}{3} + 1 = \frac{2}{3}$, which perfectly matches the left-hand side. This demonstrates how the derivative on $u$ was successfully transferred to $v$ while picking up the corresponding boundary fluxes.
+\end{example}
+
+
+\section{Partial Differential Equations}
+
+With the appropriate Sobolev spaces defined, we now formalize the concept of partial differential equations (PDEs). While Sobolev spaces provide the functional setting and rigorous framework for our variables, PDEs define the actual physical relationships governing them. This section outlines the general structure of linear PDEs and details the boundary conditions necessary to isolate a unique, physically meaningful solution.
+
+Fundamentally, a partial differential equation is an equation involving an unknown function of two or more variables and certain of its partial derivatives. In the classical sense, let $\Omega \subseteq \mathbb{R}^n$ be an open domain. A $k$-th order PDE is typically expressed as:
+\begin{equation*}
+    F(\nabla^k u(x), \nabla^{k-1} u(x), \dots, \nabla u(x), u(x), x) = 0 \quad \text{for } x \in \Omega,
+\end{equation*}
+where $u: \Omega \to \mathbb{R}$ is the unknown function. 
+
+Strictly speaking, this classical formulation requires the solution $u$ to be $k$-times continuously differentiable, meaning $u \in C^k (\Omega)$. However, many physical phenomena develop sharp gradients or discontinuities where classical solutions fail to exist. This is precisely why we rely on Sobolev spaces. By searching for solutions in $W^{m,p}(\Omega)$ rather than $C^k(\Omega)$, we relax the strict differentiability requirements and interpret the partial derivatives in a weak sense, allowing us to define meaningful solutions even when $u \notin C^k (\Omega)$.
+
+This study primarily focuses on linear PDEs. A linear differential operator $L$ of order $k$ takes the form:
+\begin{equation}
+    L = \sum_{|\alpha| \leq k} a_\alpha (x) \partial ^\alpha,
+\end{equation}
+where $\alpha \in \mathbb{N}^n_0$ is a multi-index and the coefficients $a_\alpha (x)$ are functions of the spatial coordinates $x$. Using this operator, the general form of a linear PDE is succinctly written as:
+\begin{equation}
+    L u = f \quad \text{ in } \Omega, \label{eq:linpde}
+\end{equation}
+where $f$ is a known right-hand side source function. 
+
+\begin{example}
+    Two fundamental examples of linear PDEs arise frequently in mathematical physics:
+    \begin{enumerate}
+        \item The \textit{Laplace equation}, given by $\Delta  u = 0$. A function $u$ satisfying this equation is said to be \textit{harmonic}.
+        \item The \textit{biharmonic equation}, given by $\Delta^2 u = 0$. A function satisfying this higher-order PDE is termed \textit{biharmonic}.
+    \end{enumerate}
+\end{example}
+
+While the governing PDE describes the physical laws operating within the interior of the domain $\Omega$, the differential operator alone permits infinitely many potential solutions. To isolate a unique solution that represents the specific physical state we are modeling, we must constrain the system along its boundary. This is expressed generally as:
+\begin{equation}
+    J u = g \quad \text{on } \partial \Omega, \label{eq:diff2}
+\end{equation}
+where $J$ is a linear differential boundary operator and $g$ is a function describing how $u$ and its derivatives behave on the boundary. 
+
+Let $\hat{n}$ denote the outward-pointing unit normal vector on $\partial \Omega$. The primary types of boundary conditions utilized to constrain the models in this study are defined as follows:
+
+A \emph{Dirichlet} (or \emph{essential}) boundary condition specifies the actual value of the unknown function along a boundary segment $\partial \Omega_D$. For a generic scalar or vector field $u$, it takes the form:
+\begin{equation}
+    u = g \quad \text{on } \partial \Omega_D,
+\end{equation}
+where $g$ is a known prescribed function. 
+
+Conversely, a \emph{Neumann} (or \emph{natural}) boundary condition specifies the flux, or the normal derivative of the unknown function, across a boundary segment $\partial \Omega_N$. It is expressed as:
+\begin{equation}
+    \frac{\partial u}{\partial n} \equiv \nabla u \cdot \hat{n} = h \quad \text{on } \partial \Omega_N,
+\end{equation}
+where $h$ is a known scalar function. Together, the PDE and its associated boundary conditions form the complete boundary value problem to be solved within our discrete finite element framework.

@@ -1,0 +1,425 @@
+%%%%%%%%%%%%%%%%%%%%%
+%  Institute of Mathematics                       
+%  UP Diliman                                            
+%  B.S. Thesis Template  
+%  Edited by: MJC Loquias (09.09.2017)
+%  Reverted to default Computer Modern Font
+%%%%%%%%%%%%%%%%%%%%%
+
+\typeout{Using UPMath BS Thesis Option.}
+
+% Define a null command for comments
+\long\def\comment#1{}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Disallow page breaks at hyphens (this will give some underfull vbox's,
+% so an alternative is to use \brokenpenalty=100 and manually search
+% for and fix such page breaks)
+\brokenpenalty=10000
+
+% For some environments we switch back to single-spacing, also
+% provide \dsp in case you need double-spacing where single-spacing
+% is otherwise used.
+%   NOTE: the use of \large immediately followed \normalsize is
+%     because \baselineskip, the distance between lines, is not
+%     affected until the font size is changed.
+\def\ssp{\def\baselinestretch{1.00}\large\normalsize}
+\def\dsp{\def\baselinestretch{1.37}\large\normalsize}
+
+% Chapter Headings (modified version from `rep11.sty', same as `rep10.sty')
+%   - reduce the size of chapter headings by two size increments
+%       (e.g., Huge -> LARGE, huge -> Large)
+\def\@makechapterhead#1{ \vspace*{50pt} {\parindent 0pt \raggedright
+ \ifnum \c@secnumdepth >\m@ne \LARGE\bf \@chapapp{} \thechapter \par
+ \vskip 20pt \fi \LARGE \bf #1\par
+ \nobreak \vskip 40pt } }
+
+% Also reduce the size of chapter*{} headings:
+\def\@makeschapterhead#1{ \vspace*{5pt} {\parindent 0pt \raggedright
+ \LARGE \bf #1\par
+ \nobreak \vskip 5pt}}
+
+% To allow running page footers:
+\def\leftfoot#1{\gdef\@leftfoot{#1}}
+\def\rightfoot#1{\gdef\@rightfoot{#1}}
+
+% Default initialization of footers:
+\def\@leftfoot{}\def\@rightfoot{}
+
+% Plain page style (modified version from `report.sty')
+%   - modify \@oddfoot to contain footer information:
+\def\ps@plain{\let\@mkboth\@gobbletwo
+     \def\@oddhead{}%
+     \def\@oddfoot{\rm\makebox[.4\linewidth][l]\@leftfoot%
+       \hfil\thepage\hfil\makebox[.4\linewidth][r]\@rightfoot}%
+     \def\@evenhead{}\let\@evenfoot\@oddfoot}
+
+% Running headers (modified version from `report.sty'):
+%   - do not force running headers to uppercase
+%   - modify \@oddfoot and \@evenfoot to contain footer information
+%     (if two-sided, reverse left and right footers on even numbered pages):
+\if@twoside \def\ps@headings{\let\@mkboth\markboth
+\def\@oddfoot{\rm\@leftfoot\hfil\@rightfoot}%
+\def\@evenfoot{\rm\@rightfoot\hfil\@leftfoot}%
+\def\@evenhead{\rm \thepage\hfil \sl
+\leftmark}\def\@oddhead{\hbox{}\sl \rightmark \hfil
+\rm\thepage}\def\chaptermark##1{\markboth {\ifnum \c@secnumdepth
+>\m@ne
+ \@chapapp\ \thechapter. \ \fi ##1}{}}\def\sectionmark##1{\markright
+{\ifnum \c@secnumdepth >\z@
+ \thesection. \ \fi ##1}}}
+\else \def\ps@headings{\let\@mkboth\markboth
+\def\@oddfoot{\rm\@leftfoot\hfil\@rightfoot}%
+\def\@evenfoot{}\def\@oddhead{\hbox {}\sl \rightmark \hfil
+\rm\thepage}\def\chaptermark##1{\markright {\ifnum \c@secnumdepth
+>\m@ne \@chapapp\ \thechapter. \ \fi ##1}}}\fi
+\def\ps@myheadings{\let\@mkboth\@gobbletwo
+\def\@oddhead{\hbox{}\sl\rightmark \hfil
+\rm\thepage}\def\@oddfoot{}\def\@evenhead{\rm \thepage\hfil\sl\leftmark\hbox
+{}}\def\@evenfoot{}\def\sectionmark##1{}\def\subsectionmark##1{}}
+
+
+% Footnotes (modified version from `latex.tex'):
+%   - sets footnotes to be single spaced
+\long\def\@footnotetext#1{\insert\footins{\ssp\footnotesize % added \ssp
+    \interlinepenalty\interfootnotelinepenalty
+    \splittopskip\footnotesep
+    \splitmaxdepth \dp\strutbox \floatingpenalty \@MM
+    \hsize\columnwidth \@parboxrestore
+   \edef\@currentlabel{\csname p@footnote\endcsname\@thefnmark}\@makefntext
+    {\rule{\z@}{\footnotesep}\ignorespaces
+      #1\strut}}}
+
+% Captions (modified version from `report.sty'):
+%   - put the figure number in boldface
+%   - protect the caption
+\long\def\@makecaption#1#2{\protect          % added \protect
+ \vskip 10pt
+ \setbox\@tempboxa\hbox{{\bf #1}: #2}            % added {\bf ...}
+ \ifdim \wd\@tempboxa >\hsize \unhbox\@tempboxa\par \else \hbox
+to\hsize{\hfil\box\@tempboxa\hfil}
+ \fi}
+
+% a version of itemize that has no space between the items
+\renewenvironment{itemize}{\begin{list}{$\bullet$}
+{\setlength{\rightmargin}{\leftmargin}
+\setlength{\itemsep}{0em}
+\setlength{\topsep}{0em}
+\setlength{\parsep}{0em}}}{\end{list}}
+
+
+%***************************************************************************************************
+%***** To make the captions centered and dotted leaders for chapter
+%***************************************************************************************************
+\def\@chapnum{\ \thechapter}
+
+% Modified the following so that "Chapter," "Appendix," or whatever appears
+% before the number in the table of contents.  3/10/93 tpk.
+
+\def\@chapter[#1]#2{
+  \refstepcounter{chapter}
+  \typeout{\@chapapp\space\thechapter.}
+  \addcontentsline{toc}{chapter}
+  {\protect\numberline{\@chapapp\space\thechapter.} #1}
+  \chaptermark{#1}
+  \addtocontents{lof}{\protect\addvspace{10pt}}
+  \addtocontents{lot}{\protect\addvspace{10pt}} \if@twocolumn
+  \@topnewpage[\@makechapterhead{#2}]
+  \else \@makechapterhead{#2}
+  \@afterheading \fi}
+
+% Modified \@makechapterhead to allow multi-line chapter titles.  Automatic
+% linebreaking is turned off because lines are to be broken for grammatical
+% sense, not for line filling purposes, according to the Thesis Office.
+
+\def\@makechapterhead#1{{ \parindent 0pt
+ \ifnum \c@secnumdepth >\m@ne
+% \lnspc{1.25}
+ \LARGE\bf\centerline{\@chapapp{}\@chapnum}
+ \par
+ \vskip 15pt
+ \fi
+ \begingroup
+ \setbox\@tempboxa\hbox{\begin{tabular}{c} \LARGE\bf #1\end{tabular}}
+ \ifdim \wd\@tempboxa >\hsize
+ \errmessage{Chapter title needs to have linebreaks (\noexpand\\)
+    inserted by the author}
+ \begin{tabular}{c} \LARGE\bf #1\end{tabular}
+ \else \hbox to\hsize{\hfil\box\@tempboxa\hfil}
+ \fi
+ \endgroup
+ \nobreak \vskip 38pt } }
+
+\def\@makeschapterhead#1{{ \parindent 0pt
+% \Large\bf\centerline{#1}\par
+ \normalfont\LARGE\bf\centerline{#1}\par
+ \nobreak \vskip 40pt } }
+
+\def\l@chapter#1#2{\addpenalty{-\@highpenalty}
+ \vskip 1.0em plus 1pt \@tempdima 5.3em
+ \begingroup
+ \parindent \z@ \rightskip \@pnumwidth
+ \parfillskip -\@pnumwidth %\bf\ifboldmathon\protect\boldmath\fi
+ \leavevmode \advance\leftskip\@tempdima \hskip -\leftskip #1\nobreak
+ \leaders\hbox{$\m@th \mkern \@dotsep mu.\mkern \@dotsep mu$}\hfill
+ \nobreak\hbox to\@pnumwidth{\hss #2}\par
+ \penalty\@highpenalty \endgroup}
+
+%*********************************************************************************
+%***** End of this part
+%***** (To make the captions centered and dotted leaders for chapter)
+%*********************************************************************************
+% Thebibliography (modified version from `report.sty'):
+%   - change the title to `List of References'
+%   - go ahead and add it to the table of contents
+\def\thebibliography#1{\chapter*{List of References\@mkboth
+  {List of References}{List of References}}
+  \addcontentsline{toc}{chapter}{List of References}
+  \list{[\arabic{enumi}]}{\settowidth\labelwidth{[#1]}\leftmargin\labelwidth
+    \advance\leftmargin\labelsep
+    \usecounter{enumi}}
+    \def\newblock{\hskip .11em plus .33em minus -.07em}
+    \sloppy\clubpenalty4000\widowpenalty4000
+    \sfcode`\.=1000\relax}
+\let\endthebibliography=\endlist
+
+% Table of Contents (modified version from `report.sty'):
+%   - change the title to `Table of Contents'
+%   - change to single space
+ 
+ \def\tableofcontents{\@restonecolfalse\if@twocolumn\@restonecoltrue\onecolumn
+ \fi\chapter*{Table of Contents\@mkboth
+ {Table of Contents}{Table of Contents}}
+ {\@starttoc{toc}}\if@restonecol\twocolumn\fi}
+ 
+% List of Figures (modified version from `report.sty'):
+%   - change to single space
+%   - add to table of contents
+\def\listoffigures{\@restonecolfalse\if@twocolumn\@restonecoltrue\onecolumn
+ \fi\chapter*{List of Figures\@mkboth
+ {List of Figures}{List of Figures}}{\ssp\@starttoc{lof}}\if@restonecol\twocolumn
+ \fi\addcontentsline{toc}{chapter}{List of Figures}}
+
+% List of Tables (modified version from `report.sty'):
+%   - change to single space
+%   - add to table of contents
+\def\listoftables{\@restonecolfalse\if@twocolumn\@restonecoltrue\onecolumn
+ \fi\chapter*{List of Tables\@mkboth
+ {List of Tables}{List of Tables}}{\ssp\@starttoc{lot}}\if@restonecol\twocolumn
+ \fi\addcontentsline{toc}{chapter}{List of Tables}}
+
+% Citations (modified version from `latex.tex'):
+%   - add space between multiple citations
+%   - do not box citations
+
+\def\@citex[#1]#2{\if@filesw\immediate\write\@auxout{\string\citation{#2}}\fi
+  \def\@citea{}\@cite{\@for\@citeb:=#2\do
+    {\@citea\def\@citea{, }\@ifundefined        % added space after `,'
+       {b@\@citeb}{{\bf ?}\@warning
+       {Citation `\@citeb' on page \thepage \space undefined}}%
+{\csname b@\@citeb\endcsname}}}{#1}}            % removed the \hbox
+
+% \author, \title, \adviser, and \chairman are defined in report;
+%here are the rest of the front matter defining macros
+
+\def\authorlast#1{\gdef\@authorlast{#1}}
+\def\authorfirst#1{\gdef\@authorfirst{#1}}
+\def\authorext#1{\gdef\@authorext{#1}}
+\def\dept#1{\gdef\@dept{#1}}
+\def\college#1{\gdef\@college{#1}}
+\def\university#1{\gdef\@university{#1}}
+\def\dean#1{\gdef\@dean{#1}}
+\def\location#1{\gdef\@location{#1}}
+\def\thesistype#1{\gdef\@thesistype{#1}}
+\def\degree#1{\gdef\@degree{#1}}
+\def\submitdate#1{\gdef\@submitdate{#1}}
+\def\adviser#1{\gdef\@adviser{#1}}
+\def\degadvise#1{\gdef\@degadvise{#1}}
+\def\examiner#1{\gdef\@examiner{#1}}
+\def\degexam#1{\gdef\@degexam{#1}}
+\def\chairman#1{\gdef\@chairman{#1}}
+\def\degchair#1{\gdef\@degchair{#1}}
+\def\copyrightyear#1{\gdef\@copyrightyear{#1}}
+\def\abs#1{\gdef\@abs{#1}}
+\def\acknowledge#1{\gdef\@acknowledge{#1}}
+\def\thesisclassification#1{\gdef\@thesisclassification{#1}}
+\def\classnote#1{\gdef\@classnote{#1}}
+\def\@title{}
+\def\@authorlast{}
+\def\@authorfirst{}
+\def\@authorext{}
+\def\@dept{Institute of Mathematics}
+\def\@college{College of Science}
+\def\@university{University of the Philippines}
+\def\@constunit{University of the Philippines Diliman}
+\def\@location{Diliman, Quezon City}
+\def\@thesistype{Undergraduate Thesis}
+\def\@degree{Bachelor of Science in Mathematics}
+\def\@abs{}
+\def\@thesisclassification{}
+\def\@classnote{}
+\def\@acknowledge{}
+\def\@defensedate{}
+\def\@submitdate{\ifcase\the\month\or
+  January\or February\or March\or April\or May\or June\or
+  July\or August\or September\or October\or November\or December\fi
+  \space \number\the\year}
+% December theses should have the next year as the copyright year
+%\ifnum\month=12
+%   \@tempcnta=\year \advance\@tempcnta by 1
+%    \edef\@copyrightyear{\number\the\@tempcnta}
+%\else
+%   \def\@copyrightyear{\number\the\year}
+%\fi
+
+%\newif\ifcopyright \copyrightfalse
+\newif\ifauthorext \authorextfalse
+\newif\ifacknowledge \acknowledgefalse
+
+
+\def\titlep{%
+	\thispagestyle{empty}%
+    \dsp
+    \vfill 
+	\begin{center}
+		\includegraphics[height=1.27in]{updlogo.png}\vspace{1cm}
+
+		\medskip{\bf \uppercase \expandafter {\@university}}
+	
+		\bigskip{\bf {\@degree}}	
+	
+		\bigskip{\bf {\@authorfirst } \expandafter{\@authorlast}\ifauthorext , \expandafter{\@authorext}\fi}
+
+    \bigskip{\bf \textit{\@title}}
+
+    \vspace{0.5in}{Thesis Adviser:}\\
+		\smallskip{\bf {\@adviser}, {\@degadvise}}\\
+		\smallskip{\bf {\@dept}}\\
+		\smallskip{\bf {\@constunit}}
+		
+ 	
+		\vspace{0.5in}{Thesis Examiner:}\\
+		\smallskip{\bf {\@examiner}, {\@degexam}}\\
+		\smallskip{\bf {\@dept}}\\
+		\smallskip{\bf {\@constunit}}
+    
+    \vspace{0.5in}{Date of Submission}\\
+		\smallskip{\@submitdate}
+		
+    \vspace{0.5in}{Thesis Classification:}\\
+		\smallskip{\bf {\@thesisclassification}}     
+    \vspace{1cm}\vfill\emph{\@classnote}
+	\end{center}
+\newpage
+}
+
+
+\def\certification{
+	\thispagestyle{empty}
+	\ssp
+  \begin{center}
+    {\@dept}\\
+    {\@college}\\
+    {\@university}\\
+		{\@location}
+		
+		\vspace{1cm}{\bf ENDORSEMENT}
+  \end{center}
+   
+  \dsp
+  \bigskip\noindent{This is to certify that this undergraduate thesis entitled {\bf \@title} prepared and submitted by 
+	{\@authorfirst\ \@authorlast \ifauthorext ,\ \@authorext\fi} in partial fulfillment of the requirements for the degree of  {\@degree}, is hereby accepted.}
+	
+	\vspace{1in}
+	\ssp
+	\begin{center}		
+		{\uppercase \expandafter {\@adviser}}, {\@degadvise}\\  Thesis Adviser\\ 
+		
+		\vspace{1in}
+    {\uppercase \expandafter{\@examiner}}, {\@degexam}\\ Thesis Examiner
+	\end{center}
+	\dsp
+		
+  \vspace{1in}\noindent The {\@dept} endorses acceptance of this undergraduate thesis as partial fulfillment of the requirements for the degree of {\@degree}.
+    
+	\vspace{0.75in}
+	\ssp
+	\begin{flushright}
+    {\uppercase \expandafter {\@chairman}}, {\@degchair}\\
+    Director\\
+		{\@dept}
+	\end{flushright}
+  \dsp
+	\newpage
+}
+
+\def\honorcode{
+	\chapter*{Honor Code}
+	
+	\vspace{1in}
+	\dsp
+	\fontsize{12}{12}
+	\noindent
+	By submitting this thesis, I affirm that I uphold the core values of Honor and Excellence as codified in the University of the Philippines Code of Student Conduct. This work adheres to the highest standards of academic integrity wherein scholarly sources have been attributed accurately; data has been collected and analyzed in accordance with established academic and scientific practices; and results have been reported in a scholarly and transparent manner.
+	
+	\vspace{1in}
+	\noindent Name and Signature of Student: {\@authorfirst\ \@authorlast\ \ifauthorext \ \@authorext\fi}	
+}
+
+
+\def\abstractpage{
+	\chapter*{Abstract}
+	\begin{center}{\large \bf \@title} \end{center}
+	\bigskip
+
+	\ssp
+	\fontsize{12}{12}
+	\noindent
+	\begin{tabular}{ll}
+		\@authorfirst\ \@authorlast\ \ifauthorext \ \@authorext\fi & \qquad Adviser: \\
+		\@constunit  & \qquad \@adviser, \@degadvise \\ 
+		\@submitdate \\
+	\end{tabular}
+	\vspace{0.4in}
+
+	\dsp
+	\@abs 
+	\addcontentsline{toc}{chapter}{Abstract}
+}
+
+\def\acknowledgepage{
+	\chapter*{Acknowledgments} 
+	\vspace{0.3in} 
+	\dsp
+	\@acknowledge
+	\addcontentsline{toc}{chapter}{Acknowledgments}
+}
+
+\def\beforepreface{
+	\pagenumbering{roman}
+	\pagestyle{plain}
+	\titlep
+	\certification
+}
+
+\def\addchapter*#1{%
+	\chapter*{#1}
+	\addcontentsline{toc}{chapter}{#1}
+}
+
+\def\afterpreface{\newpage
+	\pagenumbering{arabic}
+	\pagestyle{headings}
+}
+
+% Start with pagestyle{headings} in case front matter isn't processed
+\pagestyle{headings}
+
+% Make the thesis double-spaced
+\dsp
+
+\makeatother
+
+% END OF UPMATHBS.STY
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

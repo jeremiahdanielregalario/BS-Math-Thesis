@@ -1,0 +1,1156 @@
+% \chapter[Finite Element Method]{Finite Element Method}
+% \label{chap:compiling}
+
+% In this study, the numerical modeling process aims to approximate solutions to a system of partial differential equations within a bounded spatial domain $\Omega$ and its associated boundary $\partial \Omega$. Physically, this domain models a distinct geological setting, such as the Earth's mantle wedge. 
+
+% \section{Domain Discretization}
+
+% To solve partial differential equations numerically using the Finite Element Method, the continuous physical domain must be approximated by a discrete computational mesh. This section outlines the geometric prerequisites for domain discretization. We begin by defining bounded Lipschitz domains, which guarantee the well-behaved boundaries necessary for integration by parts. Following this, we introduce the concepts of meshes, reference elements, and the geometric mappings used to partition the domain. Finally, we construct the finite element spaces (specifically, continuous Lagrange polynomial spaces) that will serve as the discrete setting to approximate the solutions over these partitions.
+
+% Let $\Omega$ be an arbitrary subset of $\mathbb{R}^n$. We say that $x \in \Omega$ is a boundary point if for any $\varepsilon > 0$, the open ball $B_\varepsilon(x)$ intersects both $\Omega$ and its complement $\Omega^c$. The set of all such boundary points forms the boundary of $\Omega$, denoted by $\partial \Omega$. A set $\Omega$ is considered disconnected if it can be partitioned into two nonempty, open, and disjoint subsets $U, V \subseteq \Omega$ such that $\Omega = U \cup V$; otherwise, it is connected. In standard literature, a domain is strictly defined as an open and connected set. However, for the purposes of this paper, we impose the additional constraint that domains must also be bounded sets (unless stated otherwise, as in a semi-infinite domain). Consequently, a one-dimensional domain in $\mathbb{R}$ is simply an open and bounded interval.
+
+% To ensure sufficient boundary regularity for analysis, we rely on the concept of Lipschitz continuity. For an open set $\Omega \subseteq \mathbb{R}^n$, a function $f: \Omega \rightarrow \mathbb{R}^m$ is Lipschitz continuous on $\Omega$ if there exists a constant $L \ge 0$, called the Lipschitz constant, such that
+% \[
+%     \|f(x)-f(y)\|_m \le L\,\|x-y\|_n,\qquad\forall x, y\in \Omega.
+% \]
+% Extending this concept to the boundary of the domain, we say that a domain $\Omega \subseteq \mathbb{R}^n$ (for $n \geq 2$) is a Lipschitz domain if its boundary is locally the graph of a Lipschitz function. Formally, for every boundary point $x \in \partial \Omega$, there must exist a neighborhood $V_x \subseteq \mathbb{R}^n$ of $x$, a rotation map $R_x: \mathbb{R}^n \to \mathbb{R}^n$, and two positive real numbers $\alpha, \beta > 0$ satisfying two conditions:
+% \begin{itemize}
+%     \item[(i)] $V_x = x + R_x (B_\alpha \times I_\beta)$ where $B_\alpha :=B_{\mathbb{R}^{n-1}} (0, \alpha)$ and $I_\beta:= (-\beta, \beta)$.
+%     \item[(ii)] There exists a Lipschitz function $\phi_x: B_{\mathbb{R}^{n-1}} (0,\alpha) \to \mathbb{R}$ such that $\phi_x (0) = 0$, $\|\phi_x\|_\infty \leq \beta$, and
+%     \begin{align*}
+%         \Omega \cap V_x &= x + R_x (\{(y', y_n) \in B_\alpha \times I_{\beta} : y_n < \phi_x(y')\}), \\
+%         \partial\Omega \cap V_x &= x + R_x (\{(y', y_n) \in B_\alpha \times I_{\beta} : y_n = \phi_x(y')\}).
+%     \end{align*}
+% \end{itemize}
+
+% \begin{figure}[htbp]
+%     \centering
+%     \includegraphics[width=\textwidth]{Figures/lipschitz.png}
+%     \vspace{-1em}
+%     \caption[Mappings on the boundary $\partial \Omega$]{Mappings from local charts to overlapping neighborhoods on the boundary $\partial \Omega$. Figure modified from \cite{Guermond2025_MATH661_site}.}
+% \end{figure}
+
+% Once a continuous Lipschitz domain $\Omega \subseteq \mathbb{R}^n$ is established, it must be discretized into a finite collection of geometric components. We define a \emph{triangulation} of $\Omega$, denoted by $\mathcal{T}_h$, as a finite collection of closed subsets of $\Omega$ called \emph{finite elements}. These elements must satisfy two criteria: first, their interiors must be nonempty, mutually disjoint Lipschitz domains in $\mathbb{R}^n$; second, the union of all mesh cells must cover $\overline{\Omega}$ exactly, such that
+% \begin{equation*}
+%     \overline{\Omega} = \bigcup_{K \in \mathcal{T}_h} K.
+% \end{equation*}
+% The subscript $h$, known as the \emph{mesh size}~\cite{Guermond2025_MATH661_site}, indicates the level of refinement and is defined by
+% \begin{equation*}
+%     h:= \max_{K \in \mathcal{T}_h} h_K, \quad\text{where } h_K := \max_{x_1, x_2 \in K} \|x_1 - x_2\|_2.
+% \end{equation*}
+% While we assume throughout this work that meshes partition $\Omega$ exactly, it is worth noting that generating an exact partition can be highly complicated (or impossible) when dealing with curved boundaries. In such cases, the mesh only serves as an approximation of the continuous domain $\Omega$. In practice, mesh cells typically possess simple shapes. To formalize this, we define a \textit{polyhedron} in $\mathbb{R}^n$ as a bounded, closed geometric region whose boundary is formed by the intersection of a finite number of flat hyperplanes (dimension $n-1$). For instance, in two dimensions, these polyhedra are simply polygons such as triangles or quadrilaterals. To streamline computational implementation, we assume that all mesh cells in $\mathcal{T}_h$ are generated from a fixed reference polyhedron $\widehat{K} \subset \mathbb{R}^n$. This generation is achieved through a \textit{geometric mapping} ${T}_K : \widehat{K} \to K$, which is a bijection that transforms the local coordinates of the reference element into the global coordinates of the physical mesh cell $K$. To ensure that the generated mesh cell is valid (meaning it does not fold, self-intersect, or degenerate into a lower-dimensional shape) the mapping ${T}_K$ must be continuously differentiable, and its Jacobian determinant must remain strictly positive everywhere in $\widehat{K}$, i.e.
+
+% \[
+% |\nabla T_K(x)| > 0, \;\; \forall x \in \hat{K}.
+% \]
+
+% With the discrete geometry established, we can construct the function spaces over the mesh. Let $P_{k,n}$ denote the real vector space of $n$-variate polynomial functions $p : \mathbb{R}^n \to \mathbb{R}$ of total degree at most $k$. This space is defined as
+% \begin{equation*}
+%     P_{k, n} := \text{span}\{x_1^{\alpha_1} \dots x_n^{\alpha_n} \mid 0 \leq \alpha_1, \dots, \alpha_n \leq k, \, \alpha_1 + \cdots + \alpha_n \leq k \}.
+% \end{equation*}
+% Building upon this, a finite element space (FES) is defined as a space of piecewise polynomial functions over the elements of $\mathcal{T}_h$ (e.g., triangles) that satisfy specific matching properties at the elemental edges and vertices. For example, the $\mathbb{P}_1$ finite element space consists of piecewise linear continuous functions where the degrees of freedom correspond directly to the values at the mesh vertices:
+% \begin{equation*}
+%     \mathbb{P}_1 = P1_h (\Omega) := \{ v \in H^1(\Omega ) :  v|_{K} \in P_{1, n}, \; \forall K \in \mathcal{T}_h  \}.
+% \end{equation*}
+% More generally, for any positive integer $k$, the $\mathbb{P}_k$ finite element space consists of piecewise $k$-th degree continuous polynomials, formulated as:
+% \begin{equation*}
+%     \mathbb{P}_k = Pk_h (\Omega) := \{ v \in H^1(\Omega ) :  v|_{K} \in P_{k, n}, \; \forall K \in \mathcal{T}_h  \}.
+% \end{equation*}
+% Figure \ref{fig:lagrange_elements} and Figure \ref{fig:triangulation_examples} further illustrate these concepts by visualizing standard two-dimensional Lagrange elements and sample mesh triangulations, respectively.
+
+% \begin{figure}[htbp]
+%     \centering
+%     \tikzset{
+%         elem/.style={scale=1.4, baseline={(0,1)}}, 
+%         node b/.style={circle, fill=black, draw=black, inner sep=2.2pt}, 
+%         node w/.style={circle, fill=white, draw=black, thick, inner sep=2.2pt}, 
+%         edge solid/.style={thin, draw=gray!70!black}, 
+%         edge dashed/.style={thin, dashed, draw=gray!70!black}
+%     }
+
+%     \begin{minipage}{0.3\textwidth}
+%         \centering
+%         \begin{tikzpicture}[elem]
+%             \coordinate (V1) at (0,0);
+%             \coordinate (V2) at (2,0.3);
+%             \coordinate (V3) at (0.8,2);
+%             \draw[edge solid] (V1) -- (V2) -- (V3) -- cycle;
+%             \foreach \p in {V1,V2,V3} \node[node b] at (\p) {};
+%         \end{tikzpicture}\vspace{0.2cm}\\
+%         (a) $\mathbb{P}_1$
+%     \end{minipage}\hfill
+%     \begin{minipage}{0.3\textwidth}
+%         \centering
+%         \begin{tikzpicture}[elem]
+%             \coordinate (V1) at (0,0);
+%             \coordinate (V2) at (2,0.3);
+%             \coordinate (V3) at (0.8,2);
+%             \draw[edge solid] (V1) -- (V2) -- (V3) -- cycle;
+%             \foreach \p in {V1,V2,V3} \node[node b] at (\p) {};
+%             \node[node b] at ($(V1)!0.5!(V2)$) {};
+%             \node[node b] at ($(V2)!0.5!(V3)$) {};
+%             \node[node b] at ($(V3)!0.5!(V1)$) {};
+%         \end{tikzpicture}\vspace{0.2cm}\\
+%         (b) $\mathbb{P}_2$
+%     \end{minipage}\hfill
+%     \begin{minipage}{0.3\textwidth}
+%         \centering
+%         \begin{tikzpicture}[elem]
+%             \coordinate (V1) at (0,0);
+%             \coordinate (V2) at (2,0.3);
+%             \coordinate (V3) at (0.8,2);
+%             \draw[edge solid] (V1) -- (V2) -- (V3) -- cycle;
+%             \foreach \p in {V1,V2,V3} \node[node b] at (\p) {};
+%             % Thirds on edges
+%             \node[node b] at ($(V1)!0.333!(V2)$) {};
+%             \node[node b] at ($(V1)!0.667!(V2)$) {};
+%             \node[node b] at ($(V2)!0.333!(V3)$) {};
+%             \node[node b] at ($(V2)!0.667!(V3)$) {};
+%             \node[node b] at ($(V3)!0.333!(V1)$) {};
+%             \node[node b] at ($(V3)!0.667!(V1)$) {};
+%             % Face center
+%             \node[node b] at (barycentric cs:V1=1,V2=1,V3=1) {};
+%         \end{tikzpicture}\vspace{0.2cm}\\
+%         (c) $\mathbb{P}_3$
+%     \end{minipage}
+    
+%     \caption[2D Lagrange elements]{ 2D Lagrange elements. Degrees of freedom are shown in black for (a) linear $\mathbb{P}_1$, (b) quadratic $\mathbb{P}_2$, and (c) cubic $\mathbb{P}_3$ elements. From \cite{Guermond2025_MATH661_site}.}
+%     \label{fig:lagrange_elements}
+% \end{figure}
+
+% \begin{figure}[htbp]
+%     \centering
+%     \begin{tikzpicture}[scale=2.5, line join=round, line cap=round]
+%   \tikzset{dot/.style={circle, fill=black, inner sep=1.5pt}}
+
+%   % --- Left Panel ---
+%   \begin{scope}[xshift=0cm]
+%     \draw (0,0) rectangle (1,1);
+%     \draw (0,0) -- (1,1);
+    
+%     % Corner nodes
+%     \foreach \x/\y in {0/0, 1/0, 1/1, 0/1} 
+%       \node[dot] at (\x,\y) {};
+%   \end{scope}
+
+%   % --- Center Panel ---
+%   \begin{scope}[xshift=2cm]
+%     \draw (0,0) rectangle (1,1);
+%     \draw (0,0) -- (1,1);
+%     \draw (1,0) -- (0.5,0.5); 
+    
+%     \foreach \x/\y in {0/0, 1/0, 1/1, 0/1, 0.5/0.5} 
+%       \node[dot] at (\x,\y) {};
+%   \end{scope}
+
+%   % --- Right Panel ---
+%   \begin{scope}[xshift=4cm]
+%     \draw (0,0) rectangle (1,1);
+    
+%     \draw (0,0) -- (1,1);
+%     \draw (1,0) -- (0.25, 0.25); 
+%     \draw (1,0) -- (0.75, 0.75); 
+%     \draw (0,1) -- (0.5, 0.5);
+%     \foreach \x/\y in {0/0, 1/0, 1/1, 0/1, 0.25/0.25, 0.5/0.5, 0.75/0.75} 
+%       \node[dot] at (\x,\y) {};
+%   \end{scope}
+
+% \end{tikzpicture}
+    
+%     \caption[Triangulation examples of a square]{ Three examples of a triangulation of a square. Left panel: the mesh is composed of 2 cells and there is one interface. Central panel: the mesh is composed of 3 cells and there are 3 interfaces. Right panel: the mesh is composed of 5 cells and there are 7 interfaces. The three meshes contain 4 boundary faces. From \cite{Guermond2025_MATH661_site}.}
+%     \label{fig:triangulation_examples}
+% \end{figure}
+
+% Figure \ref{fig:transformation} visually demonstrates the transformation process for triangular elements. On the left, a standard $\mathbb{P}_1$ transformation maps a three-node reference triangle to a physical triangle with straight edges. On the right, a higher-order $\mathbb{P}_2$ mapping utilizes six nodes to accommodate curved boundaries, allowing the mesh to better conform to complex physical geometries. By maintaining a strictly positive Jacobian determinant, the mapping ensures these curved deformations remain mathematically valid for finite element analysis.
+
+% \begin{figure}[htpb]
+%     \centering
+%     \includegraphics[width=0.9\linewidth]{Figures/transform.png}
+%     \caption[Geometric mapping of curved and straight triangles]{$\mathbb{P}_1$-based geometric mapping of a three-node triangle (left), and $\mathbb{P}_2$-based geometric mapping of a six-node curved triangle (right). From \cite{Guermond2025_MATH661_site}.}
+%     \label{fig:transformation}
+% \end{figure}
+
+% Figure \ref{fig:mesh_mapping} illustrates this process using linear ($\mathbb{P}_1$) geometric mappings to generate triangular cells from a standard reference triangle. While this approach uses a single reference shape, more complex discretizations can be constructed by mixing multiple reference polyhedra, such as combining triangles and quadrilaterals in two-dimensional meshes.
+
+% \begin{figure}[htbp]
+%     \centering
+%     \begin{tikzpicture}[
+%         meshnode/.style={circle, fill=black, inner sep=0.8pt},
+%         >=stealth
+%     ]
+%         % Reference cell
+%         \draw (0,0) -- (2,0) -- (0,2) -- cycle;
+%         \node at (0.6, 0.6) {$\widehat{K}$};
+
+%         % Mesh Coordinates 
+%         \coordinate (N1)  at (4.5, 0.8);
+%         \coordinate (N2)  at (4.8, 1.8);
+%         \coordinate (N3)  at (5.8, 2.3);
+%         \coordinate (N4)  at (6.8, 2.2);
+%         \coordinate (N5)  at (7.3, 1.2);
+%         \coordinate (N6)  at (6.6, 0.2);
+%         \coordinate (N7)  at (5.5, -0.3);
+%         \coordinate (N8)  at (4.6, 0.1);
+%         \coordinate (C1)  at (5.5, 1.0);
+%         \coordinate (C2)  at (6.2, 1.3);
+%         % Mesh Edges
+%         \draw (N1) -- (N2) -- (N3) -- (N4) -- (N5) -- (N6) -- (N7) -- (N8) -- cycle;
+%         \draw (N1) -- (C1) -- (N2);
+%         \draw (N8) -- (C1) -- (N7);
+%         \draw (N3) -- (C1) -- (C2) -- (N4);
+%         \draw (N3) -- (C2);
+%         \draw (N5) -- (C2) -- (N6);
+%         \draw (N7) -- (C2);
+%         \draw (C1) -- (N6);
+%         % Mesh Nodes
+%         \foreach \node in {N1, N2, N3, N4, N5, N6, N7, N8, C1, C2} {
+%             \node[meshnode] at (\node) {};
+%         }
+
+%         % Mapping Arrows
+%         \draw[->] (1.5, 1.7) to[out=20, in=160] node[above, font=\footnotesize] {$\boldsymbol{T}_K$} (4.7, 2.0);
+%         \draw[->] (1.8, 1.0) to[out=10, in=170] node[above, font=\footnotesize] {$\boldsymbol{T}_{K'}$} (4.3, 1.0);
+%         \draw[->] (1.5, 0.3) to[out=-20, in=190] node[above, font=\footnotesize] {$\boldsymbol{T}_{K''}$} (4.5, 0.2);
+%     \end{tikzpicture}
+%     \caption[Reference cell and geometric mesh mappings]{ Reference cell $\widehat{K}$ (left), mesh (right). The three arrows indicate the action of the geometric mapping for the three mesh cells $K, K', K''$.}
+%     \label{fig:mesh_mapping}
+% \end{figure}
+
+% The Finite Element Method does not typically solve partial differential equations in their classical, or ``strong" form. Instead, it relies on a variational approach known as the \emph{weak formulation}. This section details the transition from the classical boundary value problem to its corresponding weak form. By multiplying the governing equations by suitable test functions and applying integration by parts, we relax the strict differentiability requirements on the solution. This reformulation is the crucial intermediate step that allows us to translate continuous differential problems into discrete, solvable algebraic systems.
+
+% Assume that we have linear PDEs of the general form
+% \begin{equation}
+%     L u = f \quad \text{ in } \Omega, \label{eq:diff1}
+% \end{equation}
+% where $L$ is a linear differential operator, $f$ some right-hand side function and $u = u(x , t)$ the solution we seek to approximate over space $x$ and time $t$. In addition to (1), we require boundary conditions of the form
+% \begin{equation}
+%     J u = g \quad \text{on } \partial \Omega, \label{eq:diff2}
+% \end{equation}
+%  where $J$ is a linear differential operator and $g$ is a function describing how $u$ and/or its derivatives behave on the boundary. Efficient computer-based solution of the linear differential problem \eqref{eq:diff1} and \eqref{eq:diff2} relies on discretizing the domain $\Omega$ into a set of degrees of freedom (DOFs) or values at “nodal” points in the domain at which the approximate solution is sought. This discretization facilitates the translation of the governing equations from differential to algebraic matrix–vector form. Discretization schemes differ in how they organize and distribute the degrees of freedom onto a mesh or grid of points across the domain.
+
+% \section{Numerical Implementation}
+
+% Building upon the discrete function spaces defined in the previous section, we now construct the finite element approximation. Formally, the Finite Element Method (FEM) approximates the exact solution $u$ by a discrete \textit{trial function} $\hat{u}$, which resides in a finite-dimensional function space ($V_h \subset V$) defined over the mesh $\mathcal{T}_h$. This representation takes the form:
+% \begin{equation}
+%     \hat{u} (x, t) = \sum_{j=1}^N \phi_j (x) u_j (t), \label{eq:femrep}
+% \end{equation}
+% where $u_j(t)$ are time-dependent, spatially independent coefficients (often referred to as \textit{degrees of freedom}), and $\phi_j(x)$ are the time-independent shape functions associated with the $j$-th nodal point of the mesh. In this work, we employ \textit{Lagrange shape functions} for $\phi_j(x)$. A Lagrange shape function is defined as a piecewise polynomial over an element that equals $1$ at its corresponding nodal point and $0$ at all other nodes associated with the degrees of freedom. Furthermore, these functions satisfy the partition of unity property, meaning $\sum_j \phi_j(x) = 1$ everywhere in the domain (see Figure \ref{fig:shape_functions}). By choosing Lagrange shape functions, the coefficients $u_j$ in Equation \eqref{eq:femrep} directly represent the actual values of the approximate solution at the nodal points, contrasting with other basis choices where coefficients might merely act as interpolation weights.
+
+% \begin{figure}[htbp]
+%     \centering
+%     \resizebox{0.8\textwidth}{!}{
+%         \begin{tikzpicture}[font=\sffamily, scale=1.25]
+%           % Plot (a) Linear basis functions
+%           \begin{scope}[xshift=0cm]
+%             \node[anchor=north west] at (0,5.5) {\textbf{a)}};
+%             % Axes
+%             \draw[thick] (0,0) -- (5.5,0) node[right, shift={(-0.3,-0.6)}] {x};
+%             \draw[thick] (0,0) -- (0,5.5) node[above, shift={(-0.8,-0.3)}] {$\phi$};
+%             % Axis tick labels and grid
+%             \foreach \x/\labelx in {0/0, 1.25/0.25, 2.5/0.50, 3.75/0.75, 5/1} {
+%               \draw (\x, 0) -- (\x, -0.15) node[below] {\labelx};
+%             }
+%             \foreach \y/\labely in {0/0, 1.25/0.25, 2.5/0.50, 3.75/0.75, 5/1} {
+%               \draw (0, \y) -- (-0.15, \y) node[left] {\labely};
+%             }
+%             % Vertical dashed lines
+%             \foreach \x in {1.25, 2.5, 3.75} {
+%               \draw[dashed, gray] (\x, 0) -- (\x, 5.5);
+%             }
+%             % Nodes
+%             \foreach \i/\x in {0/0, 1/1.25, 2/2.5, 3/3.75, 4/5} {
+%               \fill (\x, 0) circle (2.5pt) node[anchor=south west, shift={(-0.05, 0.05)}] {\footnotesize $x_\i$};
+%             }
+%             % Element labels
+%             \node at (0.625, -0.45) {\footnotesize $e_1$};
+%             \node at (1.875, -0.45) {\footnotesize $e_2$};
+%             \node at (3.125, -0.45) {\footnotesize $e_3$};
+%             \node at (4.375, -0.45) {\footnotesize $e_4$};
+%             % Function phi_1 (red)
+%             \draw[red!80!black, thick] (0,0) -- (1.25, 5) -- (2.5, 0);
+%             \node[anchor=south west, red!80!black, shift={(-0.1, -0.1)}] at (1.25, 5) {\footnotesize $\phi_1$};
+%             % Function phi_2 (green)
+%             \draw[green!60!black, thick] (1.25, 0) -- (2.5, 5) -- (3.75, 0);
+%             \node[anchor=south west, green!60!black, shift={(-0.1, -0.1)}] at (2.5, 5) {\footnotesize $\phi_2$};
+%           \end{scope}
+        
+%           % Plot (b) Quadratic basis functions
+%           \begin{scope}[xshift=7cm]
+%             \node[anchor=north west] at (0,5.5) {\textbf{b)}};
+%             % Axes
+%             \draw[thick] (0,0) -- (5.5,0) node[right, shift={(-0.3,-0.6)}] {x};
+%             \draw[thick] (0,0) -- (0,5.5) node[above, shift={(-0.8,-0.3)}] {$\phi$};
+%             % Axis tick labels and grid
+%             \foreach \x/\labelx in {0/0, 1.25/0.25, 2.5/0.50, 3.75/0.75, 5/1} {
+%               \draw (\x, 0) -- (\x, -0.15) node[below] {\labelx};
+%             }
+%             \foreach \y/\labely in {0/0, 1.25/0.25, 2.5/0.50, 3.75/0.75, 5/1} {
+%               \draw (0, \y) -- (-0.15, \y) node[left] {\labely};
+%             }
+%             % Vertical dashed lines
+%             \foreach \x in {1.25, 2.5, 3.75} {
+%               \draw[dashed, gray] (\x, 0) -- (\x, 5.5);
+%             }
+%             % Nodes (black solid dots)
+%             \foreach \i/\x in {0/0, 1/1.25, 2/2.5, 3/3.75, 4/5} {
+%               \fill (\x, 0) circle (2.5pt) node[anchor=south west, shift={(-0.05, 0.05)}] {\footnotesize $x_\i$};
+%             }
+%             % Additional midpoint nodes (hollow red circles)
+%             \node[red, circle, draw, inner sep=2pt, thick] (xm12) at (1.875,0) {};
+%             \fill[white] (1.875,0) circle (1.5pt);
+%             \node[anchor=south west, shift={(-0.05, 0.05)}] at (xm12) {\footnotesize $x_{1,2}$};
+%             \foreach \x in {0.625, 3.125, 4.375} {
+%                 \node[red, circle, draw, inner sep=2pt, thick] at (\x,0) {};
+%                 \fill[white] (\x,0) circle (1.5pt);
+%             }
+            
+%             % Element labels
+%             \node at (0.625, -0.45) {\footnotesize $e_1$};
+%             \node at (1.875, -0.45) {\footnotesize $e_2$};
+%             \node at (3.125, -0.45) {\footnotesize $e_3$};
+%             \node at (4.375, -0.45) {\footnotesize $e_4$};
+%             % Function curves (illustrative parabolic-like shapes with specified roots)
+%             % phi_1 (red)
+%             \draw[red!80!black, thick, smooth, tension=0.7] plot coordinates {(0,0) (0.625, -0.6) (1.25, 5) (1.875, 0) (2.5, -1)};
+%             \node[anchor=south west, red!80!black, shift={(-0.1, -0.1)}] at (1.25, 5) {\footnotesize $\phi_1$};
+%             % phi_2 (green)
+%             \draw[green!60!black, thick, smooth, tension=0.7] plot coordinates {(1.25, 0) (1.875, -0.6) (2.5, 5) (3.125, 0) (3.75, -1)};
+%             \node[anchor=south west, green!60!black, shift={(-0.1, -0.1)}] at (2.5, 5) {\footnotesize $\phi_2$};
+%             % phi_1,2 (black) - bubble function for element e2
+%             \draw[black, thick, smooth, tension=0.7] plot coordinates {(1.25, 0) (1.875, 5) (2.5, 0)};
+%             \node[anchor=south west, shift={(-0.1, -0.1)}] at (1.875, 5) {\footnotesize $\phi_{1,2}$};
+%           \end{scope}
+%         \end{tikzpicture}
+%     }
+%     \vspace{-2em}
+%     \caption[Lagrange shape functions over a continuous mesh]{Illustration of Lagrange shape functions $\phi$ over a continuous mesh, demonstrating the partition of unity and nodal value properties.}
+%     \label{fig:shape_functions}
+% \end{figure}
+
+% While shape functions can theoretically be of arbitrary order with varying continuity constraints across element boundaries, we focus principally on linear ($\mathbb{P}_1$) and quadratic ($\mathbb{P}_2$) Lagrange shape functions that maintain continuous transitions between mesh elements. Given the trial solution defined in Equation \eqref{eq:femrep}, we construct the finite element system by substituting $\hat{u}$ into the governing differential equation, which we generally denote by a linear operator as in $\ell(u) = f$. Because $\hat{u}$ is a finite-dimensional approximation, it does not satisfy the continuous equation exactly. This discrepancy results in a non-zero residual function, $R(\hat{u})$, defined over the domain:
+% \begin{equation}
+%     R(\hat{u}) = \ell(\hat{u}) - f. \label{eq:residue}
+% \end{equation}
+
+% To minimize this error and derive a solvable algebraic system, we apply the \emph{Galerkin Method}. The core principle of the Galerkin method is to force the residual to be zero in a weighted average sense. This is achieved by taking an inner product of the residual with a set of arbitrary \textit{test functions}, $v$, and setting the integral over the domain $\Omega$ to zero. What distinguishes the standard Galerkin method from other weighted residual techniques is the specific choice of these test functions: it requires that the test functions $v$ be chosen from the exact same finite-dimensional basis space as the trial functions $\hat{u}$. Consequently, we require the residual to be strictly orthogonal to the basis functions $\phi_j$ used to span the approximate solution space. Multiplying the residual by the test function $v$ and integrating over the domain yields the \textit{weak formulation} of the problem:
+% \begin{equation}
+%     \int_\Omega v \cdot R(\hat{u})  = 0 \quad \text{for all } v \in V_h,
+% \end{equation}
+% where $V_h := \text{span} \{\phi_j : j = 1, \dots N\} $ is the functional space spanned by our shape functions. By utilizing integration by parts (via the Gauss-Green formula) on this weak form, we can transfer spatial derivatives from the trial function to the test function, thereby reducing the strict differentiability requirements of the original classical PDE. When applying this Galerkin framework to the Stokes equations, the system presents a saddle-point problem. Here, the continuity equation ($\nabla \cdot u = 0$) acts as a kinematic constraint on the velocity, and the pressure field acts as the corresponding Lagrange multiplier. To guarantee the stability and unique solvability of this mixed formulation, the functional spaces chosen for the velocity and pressure fields must satisfy the \emph{Ladyzhenskaya-Babuška-Brezzi (LBB) compatibility condition}, commonly known as the \emph{inf-sup condition} \cite{vanKekenEtAl2008}. The LBB condition dictates that the pressure space cannot be too rich compared to the velocity space; otherwise, the system becomes overconstrained, manifesting numerically as severe, non-physical checkerboard oscillations in the computed pressure field. Formally, there must exist a constant $\beta > 0$, independent of the mesh size, such that for the discrete velocity space $V_h$ and pressure space $Q_h$:
+% \begin{equation}
+%         \inf_{q_h \in Q_h \setminus \{0\}} \sup_{v_h \in V_h \setminus \{0\}} \frac{\int_\Omega q_h (\nabla \cdot v_h)}{\|v_h\|_{V} \|q_h\|_{Q}} \ge \beta.
+% \end{equation}
+
+% To strictly satisfy this compatibility requirement and prevent chaotic pressure oscillations, we utilize the \emph{Taylor-Hood finite element pair ($\mathbb{P}_2$-$\mathbb{P}_1$)} \cite{sadaka2012freefem}. In this mixed formulation, the discrete space for the velocity field is constructed using continuous, piecewise quadratic polynomials ($\mathbb{P}_2$), while the pressure field is approximated using continuous, piecewise linear polynomials ($\mathbb{P}_1$).  {The choice of the Taylor-Hood element pair, denoted as $\mathbb{P}_2$-$\mathbb{P}_1$, is fundamentally governed by the LBB condition. As proven in \cite{sadaka2012freefem} (e.g., Girault and Raviart, 1986), the $\mathbb{P}_2$-$\mathbb{P}_1$ discretization satisfies this condition because the velocity space $V_h$ is sufficiently rich relative to the pressure space $Q_h$. Specifically, the inclusion of quadratic basis functions provides mid-edge degrees of freedom on each triangular element. According to Fortin's Lemma, these mid-edge nodes allow the construction of a bounded projection operator $\Pi_h$ that satisfies $$\int_K \nabla \cdot (v - \Pi_h v) q_h  = 0,$$ for every element $K \in \mathcal{T}_h$. This richness guarantees that the discrete velocity field can accurately absorb and balance the spatial variations of the continuous linear pressure gradients, thereby avoiding numerical grid-locking.}
+
+% \subsection*{Numerical Matrix Analysis}
+
+% Beyond basic matrix operations, the numerical resolution of finite element models heavily relies on the properties of large-scale algebraic systems. Discretizing a linear PDE using the finite element method invariably leads to a linear system of the form $Ax = b$, where $A \in \mathbb{R}^{n \times n}$ is the global stiffness matrix, $x$ is the vector of unknown nodal values, and $b$ is the load vector. A defining characteristic of the global matrix $A$ in finite element analysis is its \emph{sparsity}. Because the Lagrange shape functions (basis functions) used to construct the finite element spaces have strictly local support, the interaction between two basis functions $\phi_i$ and $\phi_j$ is exactly zero unless their corresponding nodes share an element in the mesh. Consequently, the vast majority of the entries in $A$ are zero. Instead of having $n^2$ non-zero entries like a dense matrix, a finite element matrix is considered \emph{sparse} because the total number of non-zero elements is roughly proportional to $n$. More precisely, since any given node only interacts with a small set of adjacent nodes, the number of non-zero entries in any row of $A$ is bounded by a small constant that is completely independent of the total system size $N$. To exploit this property, finite element codes do not store sparse matrices as dense two-dimensional arrays; instead, they utilize specialized data structures, such as \emph{Sparse LU}, \emph{Compressed Sparse Row (CSR)} or \emph{Compressed Sparse Column (CSC)} formats, which store only the non-zero values and their coordinate indices. This drastically reduces both memory consumption and computational overhead.
+
+% Solving the sparse system $Ax = b$ efficiently requires specialized numerical algorithms, broadly categorized into \emph{direct} and \emph{iterative} solvers:
+
+% \begin{enumerate}
+%     \item \textbf{Direct Solvers:} Direct methods solve the linear system by factoring the matrix $A$ into the product of simpler matrices, typically through LU decomposition ($A = LU$) for general matrices, or Cholesky decomposition ($A = LL^\top$) for symmetric positive-definite matrices. While direct solvers are highly robust and accurate, they suffer from a phenomenon known as \emph{fill-in}, where zero entries in the original sparse matrix $A$ become non-zero in the factors $L$ and $U$ during Gaussian elimination. To minimize fill-in and preserve memory, sparse direct solvers apply graph-theoretic reordering algorithms (such as the Reverse Cuthill-McKee or Minimum Degree algorithms) to permute the rows and columns of $A$ before factorization, effectively clustering the non-zero entries closer to the main diagonal.
+%     \item \textbf{Iterative Solvers:} For exceptionally large three-dimensional or highly refined two-dimensional geodynamic models, the memory required for direct factorization becomes prohibitive. In such cases, iterative solvers, particularly \emph{Krylov subspace methods}, are preferred. These algorithms generate a sequence of approximate solutions that progressively converge to the exact solution. For symmetric positive-definite matrices, the Conjugate Gradient (CG) method is the standard choice, while the Generalized Minimal Residual (GMRES) method is employed for non-symmetric matrices (such as those arising from advection-dominated flows).
+% \end{enumerate}
+
+% To accelerate the convergence of iterative solvers, the system is typically transformed using a \emph{preconditioner} $M$. Preconditioning replaces the original system $Ax = b$ with an equivalent system, such as $M^{-1}Ax = M^{-1}b$, where $M$ is chosen such that it approximates $A$ but is much cheaper to invert. Common preconditioning techniques in finite element software include Incomplete LU (ILU) factorization and algebraic multigrid (AMG) methods. Understanding the interplay between sparse matrix topology, solver choice, and preconditioning is vital for ensuring the stability and efficiency of the mantle-wedge flow simulations presented in this study.
+
+% \subsection*{Poisson Model}
+
+% Before tackling the complex, coupled system of equations governing mantle-wedge flow, it is instructive to demonstrate the Finite Element Method on a simplified scalar problem. This section considers the 1D Poisson model, derived as the simplest stationary reduction of the advection-diffusion energy equation. By eliminating fluid mechanics and transient effects, we isolate the fundamental mechanics of the FEM. Here, we outline the complete procedure: generating shape functions, constructing the weak formulation, evaluating local integrals, and assembling the global matrix-vector system. This serves as a foundational exercise to illustrate the core computational nomenclature used throughout this thesis.
+
+% To illustrate the methodology, consider this 1D Poisson equation on the spatial domain $\Omega = (0,1)$:
+% \begin{equation}
+%     - \frac{\mathrm{d}^2 u}{\mathrm{d} x^2}  = f. \label{eq:poisson}
+% \end{equation}
+% Let the continuous source term be given by $$f(x) = \frac{1}{4} \pi^2 \sin{\left(\frac{\pi x}{2}\right)}.$$ The domain is subject to the following boundary conditions:
+% \begin{align}
+%     u &= 0 \quad \text{at} \quad x = 0, \label{eq:bd1} \\
+%     \frac{\mathrm{d}u}{\mathrm{d} x} &= 0 \quad \text{at} \quad x = 1. \label{eq:bd2}
+% \end{align}
+% Equation \eqref{eq:bd1} is a Dirichlet boundary condition fixing the temperature at the left boundary, while Equation \eqref{eq:bd2} is a Neumann boundary condition imposing a symmetry plane (zero heat flux) at the right boundary. The exact analytical solution for this specific configuration is $$u(x) = \sin \left(\frac{\pi x}{2}\right).$$
+
+% Following the Galerkin approach, we approximate the exact solution $u$ with a discrete trial function $$u(x) \approx \hat{u}(x) = \sum_{j=1}^n u_j \phi_j(x).$$ 
+
+% In practice, this discretization is handled computationally by generating a mesh and defining a finite element space over it. Multiplying the governing continuous equation by a test function $\phi_i$ and minimizing the residual over the domain yields the integral equation:
+% \begin{equation}
+%     - \int_0^1 \phi_i \frac{\mathrm{d}^2 \hat{u}}{\mathrm{d} x^2} \; \mathrm{d}x   = \int_0^1 \phi_i f \; \mathrm{d}x   \quad \text{for } i=1,\ldots,n.
+% \end{equation}
+
+% Integrating the left side by parts transfers the spatial derivative to the test function and produces a boundary term:
+% \begin{equation}
+%     \int_0^1 \frac{\mathrm{d} \phi_i}{\mathrm{d}x}  \frac{\mathrm{d} \hat{u}}{\mathrm{d}x} \; \mathrm{d}x - \left[ \phi_i \frac{\mathrm{d} \hat{u}}{\mathrm{d}x} \right]_0^1 = \int_0^1 \phi_i f \;\mathrm{d}x  \quad \text{for } i=1,\ldots,n.
+% \end{equation}
+
+% Evaluating the boundary term yields $[\phi_i \hat{u}']_0^1 = \phi_i(1)\hat{u}'(1) - \phi_i(0)\hat{u}'(0)$. The natural boundary condition dictates that the flux at $x=1$ is zero ($\hat{u}'(1) = 0$). Furthermore, because the essential boundary condition at $x=0$ ($u = 0$) is explicitly enforced, the test functions associated with the unknown interior degrees of freedom must vanish at the Dirichlet boundary, meaning $\phi_i(0) = 0$. Consequently, the boundary term evaluates entirely to zero. 
+
+% This weak formulation yields a discrete $n \times n$ matrix-vector system $S \bar {u} = \bar{f}$, defined component-wise by:
+% \begin{align}
+%     ({S})_{ij} &= \int_0^1 \frac{\mathrm{d}\phi_i}{\mathrm{d}x} \frac{\mathrm{d}\phi_j}{\mathrm{d}x} \;\mathrm{d}x  , \\
+%     ({\bar{f}})_i &= \int_0^1 \phi_i f \;\mathrm{d}x  .
+% \end{align}
+
+% Here, the discrete vector $\bar {u}$ contains the unknown nodal temperatures $u_j$ corresponding to the non-Dirichlet nodes. To compute the entries of the stiffness matrix ${S}$, we partition the domain into $n_e$ elements of uniform length $\Delta x = 1/n_e$, bounded by nodal coordinates $x_i$. Applying standard linear Lagrange ($\mathbb{P}_1$) shape functions within an arbitrary element $e_i$ defined on $[x_{i-1}, x_i]$ yields:
+% \begin{equation}
+%     \lambda_{i-1}(x) = \frac{x_{i} - x}{\Delta x}, \quad \lambda_{i}(x) = \frac{x-x_{i-1}}{\Delta x}.
+% \end{equation}
+
+% By defining our global basis functions $\phi_i$ as the union of these local element functions, the local spatial derivatives become simple constants ($\pm 1/\Delta x$). Evaluating the integral $({S})_{ij}$ element by element and summing the contributions allows us to assemble the global stiffness matrix. Because each node only shares support with its immediate neighbors, the resulting matrix is tridiagonal:
+% \begin{equation}
+%     \frac{1}{\Delta x} 
+%     \begin{bmatrix} 
+%     2 & -1 & 0 & \cdots & 0 & 0 & 0 \\ 
+%     -1 & 2 & -1 & \cdots & 0 & 0 & 0 \\ 
+%     \vdots & \vdots & \vdots & \ddots & \vdots & \vdots & \vdots \\ 
+%     0 & 0 & 0 & \cdots & -1 & 2 & -1 \\ 
+%     0 & 0 & 0 & \cdots & 0 & -1 & 1
+%     \end{bmatrix}  
+%     \begin{bmatrix} u_1\\ u_2\\ \vdots \\ u_{n-1}\\ u_{n}\end{bmatrix} 
+%     =  
+%     \begin{bmatrix} 
+%     \int_0^1 f \phi_1 \;\mathrm{d}x   \\ 
+%     \int_0^1 f \phi_2 \;\mathrm{d}x   \\ 
+%     \vdots \\ 
+%     \int_0^1 f \phi_{n-1} \;\mathrm{d}x  \\ 
+%     \int_0^1 f \phi_n \;\mathrm{d}x
+%     \end{bmatrix}.
+% \end{equation}
+% Note the final diagonal entry is $1$ instead of $2$ due to the Neumann boundary condition terminating the domain without an adjacent element. This symmetric, sparse matrix structure is a hallmark of the finite element method and allows for the utilization of highly efficient linear solvers. We can extend the foundational concepts of the 1D Finite Element Method by analyzing it in two dimensions. Consider the classic 2D Poisson equation:
+% $$-\Delta {u} = f \quad \text{in } \Omega.$$
+
+% To establish a well-posed physical problem, this governing differential equation must be constrained by boundary conditions defined along the domain edge, $\partial\Omega$. We partition this boundary into three mutually exclusive segments ($\partial\Omega_D$, $\partial\Omega_N$, and $\partial\Omega_R$) such that their union completely encloses the domain. The system may be subject to a combination of the following boundary constraints:
+% \begin{align*} 
+% {u} &= g_D \quad &&\text{on } \partial \Omega _D \\ 
+% \nabla {u}\cdot \hat{n} &= g_N \quad &&\text{on } \partial \Omega _N 
+% \end{align*}
+% Here, $\widehat{{n}}$ is the outward-pointing unit normal vector, while $g_D$, $g_N$, and $g_R$ represent prescribed, known functions of space. Specifically, the Dirichlet boundary condition is imposed along $\partial\Omega_D$ and Neumann condition on $\partial\Omega_N$. The first step in discretizing the Poisson equation is constructing its weak formulation. This is achieved by multiplying the strong form by an arbitrary test function, $v$, and integrating the residual over the entire spatial domain $\Omega$:
+% $$-\int _\Omega {u}_t \nabla ^2 {u}   = \int _\Omega {u}_t f  $$
+% Applying integration by parts (via Green's first identity) to the left-hand side transfers one spatial derivative from the unknown field to the test function, yielding:
+% $$\int _\Omega \nabla {u}_t \cdot \nabla {u}   - \int _{\partial \Omega } {u}_t \nabla u\cdot \hat{n}   = \int _\Omega {u}_t f  $$
+% This serves two purposes. First, it reduces the strict continuity requirements on our numerical solution $u$, demanding only that its first derivatives remain square-integrable. Second, the resulting boundary integral allows Neumann and Robin flux conditions to be incorporated ``naturally'' into the equation. Conversely, Dirichlet conditions cannot be satisfied purely through integration; they are considered ``essential'' conditions that must be enforced explicitly on the trial space. Consequently, the test functions are defined to vanish along the Dirichlet boundary ($v = 0$ on $\partial\Omega_D$). Substituting the corresponding boundary conditions into the boundary integral yields the final weak form: find $u$ such that $u=g_D$ on $\partial\Omega_D$ and
+% $$\int_{\Omega} \nabla v \cdot \nabla u   - \int_{\partial\Omega_N} v g_N   - \int_{\partial\Omega_R} v (g_R - au)   = \int_{\Omega} v f  $$
+% for all valid test functions $v$. Provided the analytical solution is sufficiently smooth, the strong and weak forms are mathematically equivalent. We transition to a discrete system using a Galerkin approximation, where both the trial solution $u$ and the test function $v$ are expanded as linear combinations of finite element shape functions $\phi$:
+% $$\tilde{u} = \sum _j u_j \phi _j, \quad \tilde{u}_t = \sum_i u_{ti} \phi_i$$
+% where $u_j$ are the unknown nodal values. Substituting these discrete expansions into the weak form, factoring out the arbitrary test coefficients $u_{ti}$, and assuming the shape functions are continuous across elements, generates the global discrete equation:
+% \begin{align*} 
+% \sum _j{u}_j \left( \sum _k \int _{e_k} \nabla \phi _i \cdot \nabla \phi _j   + \sum _k \int _{\partial e_k \cap {\partial \Omega _R}} a \phi _i \phi _j   \right) &= \\
+% \sum _k \int _{e_k} \phi _i f   + \sum _k \int _{\partial e_k \cap {\partial \Omega _N}} \phi _i g_N   &+ \sum _k \int _{\partial e_k \cap {\partial \Omega _R}} \phi _i g_R  
+% \end{align*}
+% Note that the integration over the global domain $\Omega$ is evaluated computationally by summing the elemental integrals over each mesh element $e_k$. Because the shape functions possess compact support (meaning they evaluate to zero everywhere except within elements directly adjacent to the node) these integrals are highly localized. This formulation naturally assembles into a linear algebraic matrix-vector system $S\bar{u} = \bar{f}$. The global stiffness matrix $S$ and the right-hand side load vector $\bar{f}$ are defined component-wise as:
+
+% \begin{align*}
+%     (S)_{ij} &= \sum _k\int _{e_k} \nabla \phi _i \cdot \nabla \phi _j   + \sum _k \int _{\partial e_k \cap {\partial \Omega _R}} a \phi _i \phi _j   \\
+% (\bar{f})_i &= \sum _k \int _{e_k} \phi _i f   + \sum _k \int _{\partial e_k \cap {\partial \Omega _N}} \phi _i g_N   + \sum _k \int _{\partial e_k \cap {\partial \Omega _R}} \phi _i g_R 
+% \end{align*}
+
+% The compact support of the shape functions ensures that the assembled stiffness matrix $S$ is highly sparse, enabling the use of rapid, computationally efficient linear solvers to compute the solution vector $\bar{u}$. To validate our computational implementation of this 2D Poisson framework, we employ the Method of Manufactured Solutions. This technique involves selecting an arbitrary, analytical function, mapping it through the governing differential operator to yield a synthetic source term, and applying the function's boundary traces as boundary conditions. For instance, consider the exact manufactured solution defined on a unit square domain, $\Omega = [0, 1] \times [0, 1]$:
+% $$u(x, y) = \exp\left(x + \frac{y}{2}\right)$$
+% Applying the negative Laplacian to this function produces the corresponding synthetic source term $f$:
+% $$-\Delta u = -\frac{5}{4} \exp \left( x + \frac{y}{2} \right)$$
+% To complete the well-posed problem, we constrain the domain edges by imposing essential Dirichlet conditions on the bottom and left boundaries, alongside natural Neumann boundary conditions on the top and right boundaries:
+% \begin{align*} 
+% u &= \exp\left(x + \frac{y}{2}\right) \quad &&\text{on } \partial\Omega \text{ where } x = 0 \text{ or } y = 0 \\ 
+% \nabla u \cdot \widehat{n} &= \exp\left(x + \frac{y}{2}\right) \quad &&\text{on } \partial\Omega \text{ where } x = 1 \\ 
+% \nabla u \cdot \widehat{n} &= \frac{1}{2} \exp\left(x + \frac{y}{2}\right) \quad &&\text{on } \partial\Omega \text{ where } y = 1 
+% \end{align*}
+% Solving this configuration numerically allows us to directly benchmark the precision of our finite element solver against a known, exact state. Listing \ref{lst:poisson2d} provides the complete FreeFEM++ implementation for solving the 2D manufactured Poisson problem described above. The script begins by generating a structured $20 \times 20$ unit square mesh on the domain $(0,1) \times (0,1)$ and defining a continuous, piecewise quadratic ($\mathbb{P}_2$) finite element space. Next, the analytical source term and boundary functions are declared, directly mirroring the formulation. The core of the implementation utilizes FreeFEM++'s \texttt{varf} (variational formulation) syntax to computationally define the weak form's bilinear and linear operators. Finally, the script assembles the global sparse stiffness matrix and load vector, applies the essential Dirichlet boundary constraints, and executes a direct linear solve to compute and visualize the discrete scalar field.
+
+% \begin{ff}[label=lst:poisson2d]{[2D Poisson Problem]2D Poisson Problem with Manufactured Solution}
+% mesh Th = square(20,20);
+% plot(Th, wait=true);
+% fespace Vh(Th, P2);
+% Vh u, v;
+% func f = 0.25 * pi * sin(0.5 * pi * x);
+% func gD = exp(x + 0.5*y);
+% func gN1 = exp(x + 0.5*y);
+% func gN2 = 0.5*exp(x + 0.5*y);
+% varf poisson(u, v) = int2d(Th)( 
+%     dx(u)*dx(v) + dy(u)*dy(v) 
+%   )
+%   + on(1, u=gD)
+% ;
+% varf rhs(u,v) = int2d(Th)( 
+%   f*v 
+% );
+
+% matrix A = poisson(Vh, Vh);
+
+% real[int] ff = rhs(0, Vh);
+% real[int] bc = poisson(0, Vh);
+% ff += bc; 
+% u[] = A^-1 * ff;
+% plot(u);
+% \end{ff}
+
+\chapter[Finite Element Method]{Finite Element Method}
+\label{chap:compiling}
+
+In this study, the  {computational framework employs the Finite Element Method (FEM) to} approximate solutions to a system of partial differential equations within a bounded spatial domain $\Omega$ and its associated boundary $\partial \Omega$. Physically, this domain models a distinct geological setting, such as the Earth's mantle wedge. 
+
+\section{Domain Discretization}
+
+To solve partial differential equations numerically using FEM, the continuous physical domain must be approximated by a discrete computational mesh. This section outlines the geometric prerequisites for domain discretization. We begin by defining bounded Lipschitz domains, which guarantee the well-behaved boundaries necessary for integration by parts. Following this, we introduce the concepts of meshes, reference elements, and the geometric mappings used to partition the domain. Finally, we construct the finite element spaces (specifically, continuous Lagrange polynomial spaces) that will serve as the discrete setting to approximate the solutions over these partitions.
+
+Let $\Omega$ be an arbitrary subset of $\mathbb{R}^n$. We say that $x \in \Omega$ is a  {\emph{boundary point}} if for any $\varepsilon > 0$, the open ball $B_\varepsilon(x)$ intersects both $\Omega$ and its complement $\Omega^c$. The set of all such boundary points forms the  {\emph{boundary}} of $\Omega$, denoted by $\partial \Omega$. A set $\Omega$ is considered  {\emph{disconnected}} if it can be partitioned into two nonempty, open, and disjoint subsets $U, V \subseteq \Omega$ such that $\Omega = U \cup V$; otherwise, it is  {\emph{connected}}. In standard literature, a  {\emph{domain}} is strictly defined as an open and connected set. However, for the purposes of this paper, we impose the additional constraint that domains must also be bounded sets (unless stated otherwise, as in a semi-infinite domain). Consequently, a one-dimensional domain in $\mathbb{R}$ is simply an open and bounded interval.
+
+To ensure sufficient boundary regularity for analysis, we rely on the concept of Lipschitz continuity. For an open set $\Omega \subseteq \mathbb{R}^n$, a function $f: \Omega \rightarrow \mathbb{R}^m$ is  {\emph{Lipschitz continuous}} on $\Omega$ if there exists a constant $L \ge 0$, called the  {\emph{Lipschitz constant}}, such that
+\[
+    \|f(x)-f(y)\|_m \le L\,\|x-y\|_n,\qquad\forall x, y\in \Omega.
+\]
+Extending this concept to the boundary of the domain, we say that a domain $\Omega \subseteq \mathbb{R}^n$ (for $n \geq 2$) is a  {\emph{Lipschitz domain}} if its boundary is locally the graph of a Lipschitz function. Formally, for every boundary point $x \in \partial \Omega$, there must exist a neighborhood $V_x \subseteq \mathbb{R}^n$ of $x$, a rotation map $R_x: \mathbb{R}^n \to \mathbb{R}^n$, and two positive real numbers $\alpha, \beta > 0$ satisfying two conditions:
+\begin{itemize}
+    \item[(i)] $V_x = x + R_x (B_\alpha \times I_\beta)$ where $B_\alpha :=B_{\mathbb{R}^{n-1}} (0, \alpha)$ and $I_\beta:= (-\beta, \beta)$.
+    \item[(ii)] There exists a Lipschitz function $\phi_x: B_{\mathbb{R}^{n-1}} (0,\alpha) \to \mathbb{R}$ such that $\phi_x (0) = 0$, $\|\phi_x\|_\infty \leq \beta$, and
+    \begin{align*}
+        \Omega \cap V_x &= x + R_x (\{(y', y_n) \in B_\alpha \times I_{\beta} : y_n < \phi_x(y')\}), \\
+        \partial\Omega \cap V_x &= x + R_x (\{(y', y_n) \in B_\alpha \times I_{\beta} : y_n = \phi_x(y')\}).
+    \end{align*}
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{Figures/lipschitz.png}
+    \vspace{-1em}
+    \caption[Mappings on the boundary $\partial \Omega$]{Mappings from local charts to overlapping neighborhoods on the boundary $\partial \Omega$. Figure modified from \cite{Guermond2025_MATH661_site}.}
+\end{figure}
+
+Once a continuous Lipschitz domain $\Omega \subseteq \mathbb{R}^n$ is established, it must be discretized into a finite collection of geometric components. We define a  {\emph{triangulation}} of $\Omega$, denoted by $\mathcal{T}_h$, as a finite collection of closed subsets of $\Omega$ called  {\emph{finite elements}}. These elements must satisfy two criteria: first, their interiors must be nonempty, mutually disjoint Lipschitz domains in $\mathbb{R}^n$; second, the union of all mesh cells must cover $\overline{\Omega}$ exactly, such that
+\begin{equation*}
+    \overline{\Omega} = \bigcup_{K \in \mathcal{T}_h} K.
+\end{equation*}
+The subscript $h$, known as the  {\emph{mesh size}}~\cite{Guermond2025_MATH661_site}, indicates the level of refinement and is defined by
+\begin{equation*}
+    h:= \max_{K \in \mathcal{T}_h} h_K, \quad\text{where } h_K := \max_{x_1, x_2 \in K} \|x_1 - x_2\|_2.
+\end{equation*}
+While we assume throughout this work that meshes partition $\Omega$ exactly, it is worth noting that generating an exact partition can be highly complicated (or impossible) when dealing with curved boundaries. In such cases, the mesh only serves as an approximation of the continuous domain $\Omega$.
+
+In practice, mesh cells typically possess simple shapes. To formalize this, we define a  {\emph{polyhedron}} in $\mathbb{R}^n$ as a bounded, closed geometric region whose boundary is formed by the intersection of a finite number of flat hyperplanes (dimension $n-1$). For instance, in two dimensions, these polyhedra are simply polygons such as triangles or quadrilaterals. To streamline computational implementation, we assume that all mesh cells in $\mathcal{T}_h$ are generated from a fixed reference polyhedron $\widehat{K} \subset \mathbb{R}^n$. This generation is achieved through a  {\emph{geometric mapping}} ${T}_K : \widehat{K} \to K$, which is a bijection that transforms the local coordinates of the reference element into the global coordinates of the physical mesh cell $K$. To ensure that the generated mesh cell is valid (meaning it does not fold, self-intersect, or degenerate into a lower-dimensional shape) the mapping ${T}_K$ must be continuously differentiable, and its Jacobian determinant must remain strictly positive everywhere in $\widehat{K}$, i.e.,
+\[
+|\nabla T_K(x)| > 0, \;\; \forall x \in \hat{K}.
+\]
+
+With the discrete geometry established, we can construct the function spaces over the mesh. Let $P_{k,n}$ denote the real vector space of $n$-variate polynomial functions $p : \mathbb{R}^n \to \mathbb{R}$ of total degree at most $k$. This space is defined as
+\begin{equation*}
+    P_{k, n} := \text{span}\{x_1^{\alpha_1} \dots x_n^{\alpha_n} \mid 0 \leq \alpha_1, \dots, \alpha_n \leq k, \, \alpha_1 + \cdots + \alpha_n \leq k \}.
+\end{equation*}
+Building upon this, a  {\emph{finite element space (FES)}} is defined as a space of piecewise polynomial functions over the elements of $\mathcal{T}_h$ (e.g., triangles) that satisfy specific matching properties at the elemental edges and vertices. For example, the $\mathbb{P}_1$ finite element space consists of piecewise linear continuous functions where the degrees of freedom correspond directly to the values at the mesh vertices:
+\begin{equation*}
+    \mathbb{P}_1 = P1_h (\Omega) := \{ v \in H^1(\Omega ) :  v|_{K} \in P_{1, n}, \; \forall K \in \mathcal{T}_h  \}.
+\end{equation*}
+More generally, for any positive integer $k$, the $\mathbb{P}_k$ finite element space consists of piecewise $k$-th degree continuous polynomials, formulated as:
+\begin{equation*}
+    \mathbb{P}_k = Pk_h (\Omega) := \{ v \in H^1(\Omega ) :  v|_{K} \in P_{k, n}, \; \forall K \in \mathcal{T}_h  \}.
+\end{equation*}
+Figure \ref{fig:lagrange_elements} and Figure \ref{fig:triangulation_examples} further illustrate these concepts by visualizing standard two-dimensional Lagrange elements and sample mesh triangulations, respectively.
+
+\begin{figure}[htbp]
+    \centering
+    \tikzset{
+        elem/.style={scale=1.4, baseline={(0,1)}}, 
+        node b/.style={circle, fill=black, draw=black, inner sep=2.2pt}, 
+        node w/.style={circle, fill=white, draw=black, thick, inner sep=2.2pt}, 
+        edge solid/.style={thin, draw=gray!70!black}, 
+        edge dashed/.style={thin, dashed, draw=gray!70!black}
+    }
+
+    \begin{minipage}{0.3\textwidth}
+        \centering
+        \begin{tikzpicture}[elem]
+            \coordinate (V1) at (0,0);
+            \coordinate (V2) at (2,0.3);
+            \coordinate (V3) at (0.8,2);
+            \draw[edge solid] (V1) -- (V2) -- (V3) -- cycle;
+            \foreach \p in {V1,V2,V3} \node[node b] at (\p) {};
+        \end{tikzpicture}\vspace{0.2cm}\\
+        (a) $\mathbb{P}_1$
+    \end{minipage}\hfill
+    \begin{minipage}{0.3\textwidth}
+        \centering
+        \begin{tikzpicture}[elem]
+            \coordinate (V1) at (0,0);
+            \coordinate (V2) at (2,0.3);
+            \coordinate (V3) at (0.8,2);
+            \draw[edge solid] (V1) -- (V2) -- (V3) -- cycle;
+            \foreach \p in {V1,V2,V3} \node[node b] at (\p) {};
+            \node[node b] at ($(V1)!0.5!(V2)$) {};
+            \node[node b] at ($(V2)!0.5!(V3)$) {};
+            \node[node b] at ($(V3)!0.5!(V1)$) {};
+        \end{tikzpicture}\vspace{0.2cm}\\
+        (b) $\mathbb{P}_2$
+    \end{minipage}\hfill
+    \begin{minipage}{0.3\textwidth}
+        \centering
+        \begin{tikzpicture}[elem]
+            \coordinate (V1) at (0,0);
+            \coordinate (V2) at (2,0.3);
+            \coordinate (V3) at (0.8,2);
+            \draw[edge solid] (V1) -- (V2) -- (V3) -- cycle;
+            \foreach \p in {V1,V2,V3} \node[node b] at (\p) {};
+            % Thirds on edges
+            \node[node b] at ($(V1)!0.333!(V2)$) {};
+            \node[node b] at ($(V1)!0.667!(V2)$) {};
+            \node[node b] at ($(V2)!0.333!(V3)$) {};
+            \node[node b] at ($(V2)!0.667!(V3)$) {};
+            \node[node b] at ($(V3)!0.333!(V1)$) {};
+            \node[node b] at ($(V3)!0.667!(V1)$) {};
+            % Face center
+            \node[node b] at (barycentric cs:V1=1,V2=1,V3=1) {};
+        \end{tikzpicture}\vspace{0.2cm}\\
+        (c) $\mathbb{P}_3$
+    \end{minipage}
+    
+    \caption[2D Lagrange elements]{ 2D Lagrange elements. Degrees of freedom are shown in black for (a) linear $\mathbb{P}_1$, (b) quadratic $\mathbb{P}_2$, and (c) cubic $\mathbb{P}_3$ elements. From \cite{Guermond2025_MATH661_site}.}
+    \label{fig:lagrange_elements}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[scale=2.5, line join=round, line cap=round]
+  \tikzset{dot/.style={circle, fill=black, inner sep=1.5pt}}
+
+  % --- Left Panel ---
+  \begin{scope}[xshift=0cm]
+    \draw (0,0) rectangle (1,1);
+    \draw (0,0) -- (1,1);
+    
+    % Corner nodes
+    \foreach \x/\y in {0/0, 1/0, 1/1, 0/1} 
+      \node[dot] at (\x,\y) {};
+  \end{scope}
+
+  % --- Center Panel ---
+  \begin{scope}[xshift=2cm]
+    \draw (0,0) rectangle (1,1);
+    \draw (0,0) -- (1,1);
+    \draw (1,0) -- (0.5,0.5); 
+    
+    \foreach \x/\y in {0/0, 1/0, 1/1, 0/1, 0.5/0.5} 
+      \node[dot] at (\x,\y) {};
+  \end{scope}
+
+  % --- Right Panel ---
+  \begin{scope}[xshift=4cm]
+    \draw (0,0) rectangle (1,1);
+    
+    \draw (0,0) -- (1,1);
+    \draw (1,0) -- (0.25, 0.25); 
+    \draw (1,0) -- (0.75, 0.75); 
+    \draw (0,1) -- (0.5, 0.5);
+    \foreach \x/\y in {0/0, 1/0, 1/1, 0/1, 0.25/0.25, 0.5/0.5, 0.75/0.75} 
+      \node[dot] at (\x,\y) {};
+  \end{scope}
+
+\end{tikzpicture}
+    
+    \caption[Triangulation examples of a square]{ Three examples of a triangulation of a square. Left panel: the mesh is composed of 2 cells and there is one interface. Central panel: the mesh is composed of 3 cells and there are 3 interfaces. Right panel: the mesh is composed of 5 cells and there are 7 interfaces. The three meshes contain 4 boundary faces. From \cite{Guermond2025_MATH661_site}.}
+    \label{fig:triangulation_examples}
+\end{figure}
+
+Figure \ref{fig:transformation} visually demonstrates the transformation process for triangular elements. On the left, a standard $\mathbb{P}_1$ transformation maps a three-node reference triangle to a physical triangle with straight edges. On the right, a higher-order $\mathbb{P}_2$ mapping utilizes six nodes to accommodate curved boundaries, allowing the mesh to better conform to complex physical geometries. By maintaining a strictly positive Jacobian determinant, the mapping ensures these curved deformations remain mathematically valid for finite element analysis.
+
+\begin{figure}[htpb]
+    \centering
+    \includegraphics[width=0.9\linewidth]{Figures/transform.png}
+    \caption[Geometric mapping of curved and straight triangles]{$\mathbb{P}_1$-based geometric mapping of a three-node triangle (left), and $\mathbb{P}_2$-based geometric mapping of a six-node curved triangle (right). From \cite{Guermond2025_MATH661_site}.}
+    \label{fig:transformation}
+\end{figure}
+
+Figure \ref{fig:mesh_mapping} illustrates this process using linear ($\mathbb{P}_1$) geometric mappings to generate triangular cells from a standard reference triangle. While this approach uses a single reference shape, more complex discretizations can be constructed by mixing multiple reference polyhedra, such as combining triangles and quadrilaterals in two-dimensional meshes.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        meshnode/.style={circle, fill=black, inner sep=0.8pt},
+        >=stealth
+    ]
+        % Reference cell
+        \draw (0,0) -- (2,0) -- (0,2) -- cycle;
+        \node at (0.6, 0.6) {$\widehat{K}$};
+
+        % Mesh Coordinates 
+        \coordinate (N1)  at (4.5, 0.8);
+        \coordinate (N2)  at (4.8, 1.8);
+        \coordinate (N3)  at (5.8, 2.3);
+        \coordinate (N4)  at (6.8, 2.2);
+        \coordinate (N5)  at (7.3, 1.2);
+        \coordinate (N6)  at (6.6, 0.2);
+        \coordinate (N7)  at (5.5, -0.3);
+        \coordinate (N8)  at (4.6, 0.1);
+        \coordinate (C1)  at (5.5, 1.0);
+        \coordinate (C2)  at (6.2, 1.3);
+        % Mesh Edges
+        \draw (N1) -- (N2) -- (N3) -- (N4) -- (N5) -- (N6) -- (N7) -- (N8) -- cycle;
+        \draw (N1) -- (C1) -- (N2);
+        \draw (N8) -- (C1) -- (N7);
+        \draw (N3) -- (C1) -- (C2) -- (N4);
+        \draw (N3) -- (C2);
+        \draw (N5) -- (C2) -- (N6);
+        \draw (N7) -- (C2);
+        \draw (C1) -- (N6);
+        % Mesh Nodes
+        \foreach \node in {N1, N2, N3, N4, N5, N6, N7, N8, C1, C2} {
+            \node[meshnode] at (\node) {};
+        }
+
+        % Mapping Arrows
+        \draw[->] (1.5, 1.7) to[out=20, in=160] node[above, font=\footnotesize] {$\boldsymbol{T}_K$} (4.7, 2.0);
+        \draw[->] (1.8, 1.0) to[out=10, in=170] node[above, font=\footnotesize] {$\boldsymbol{T}_{K'}$} (4.3, 1.0);
+        \draw[->] (1.5, 0.3) to[out=-20, in=190] node[above, font=\footnotesize] {$\boldsymbol{T}_{K''}$} (4.5, 0.2);
+    \end{tikzpicture}
+    \caption[Reference cell and geometric mesh mappings]{ Reference cell $\widehat{K}$ (left), mesh (right). The three arrows indicate the action of the geometric mapping for the three mesh cells $K, K', K''$.}
+    \label{fig:mesh_mapping}
+\end{figure}
+
+\section{Approximation of Solutions with FEM}
+
+
+
+
+To transform a continuous physical model into a solvable discrete algebraic system, we employ the Galerkin FEM. Rather than solving the strong form of a partial differential equation directly—which imposes demanding differentiability requirements on the solution—we project the problem into a variational or weak framework. Throughout this section, we utilize the classic \emph{1D Poisson equation} as a running pedagogical example to ground the abstract mathematical definitions.
+
+
+Consider a general linear differential operator equation defined over a bounded domain $\Omega \subset \mathbb{R}^n$. The transformation to a weak form requires multiplying the strong equation by an arbitrary test function belonging to a suitable Sobolev space $V$, integrating over the domain, and applying integration by parts (Green's identities) to lower the continuity demands on the solution variable.
+
+
+Let $\Omega = (0, 1)$. Consider the strong form of the 1D Poisson equation:
+\begin{equation}
+    - \frac{\mathrm{d}^2 u}{\mathrm{d} x^2}  = f. \label{eq:poisson}
+\end{equation}
+Let the continuous source term be given by $$f(x) = \frac{1}{4} \pi^2 \sin{\left(\frac{\pi x}{2}\right)}.$$ The domain is subject to the following boundary conditions:
+\begin{align}
+    u &= 0 \quad \text{at} \quad x = 0, \label{eq:bd1} \\
+    \frac{\mathrm{d}u}{\mathrm{d} x} &= 0 \quad \text{at} \quad x = 1. \label{eq:bd2}
+\end{align}
+Equation \eqref{eq:bd1} is a Dirichlet boundary condition fixing the temperature at the left boundary, while Equation \eqref{eq:bd2} is a Neumann boundary condition imposing a symmetry plane (zero heat flux) at the right boundary. The exact analytical solution for this specific configuration is $$u(x) = \sin \left(\frac{\pi x}{2}\right).$$
+
+To derive the weak form, we define our solution and test space as the Sobolev space $V = H^1_0((0,1)) = \{ v \in H^1((0,1)) : v(0) = v(1) = 0 \}$. Multiplying Eq.~\eqref{eq:poisson1d_strong} by an arbitrary test function $v \in V$ and integrating over the domain yields:
+\begin{equation}
+    -\int_0^1 u''(x)v(x)\,\mathrm{d}x = \int_0^1 f(x)v(x)\,\mathrm{d}x.
+\end{equation}
+Applying integration by parts to the left-hand side transfers one derivative from the solution $u$ to the test function $v$:
+\begin{equation}
+    -\Big[ u'(x)v(x) \Big]_0^1 + \int_0^1 u'(x)v'(x)\,\mathrm{d}x = \int_0^1 f(x)v(x)\,\mathrm{d}x.
+\end{equation}
+Because the test space enforces $v(0) = v(1) = 0$, the boundary term vanishes identically. This defines the abstract variational problem: find $u \in V$ such that
+\begin{equation}
+    a(u, v) = \ell(v) \quad \forall v \in V,
+    \label{eq:abstract_weak}
+\end{equation}
+where the bilinear form $a(\cdot, \cdot)$ and linear functional $\ell(\cdot)$ are defined as:
+\begin{equation}
+    a(u, v) = \int_0^1 u'(x)v'(x)\,\mathrm{d}x, \quad \ell(v) = \int_0^1 f(x)v(x)\,\mathrm{d}x.
+\end{equation}
+
+%  %  Insert variational formulation
+% $V:=?$
+% Consider, for example, the Poisson equation 
+% $$-\Delta {u} = f \quad \text{in } \Omega.$$
+
+\section{Numerical Implementation}
+
+Building upon the discrete function spaces defined in the previous section, we now construct the finite element approximation. Formally, the Finite Element Method (FEM) approximates the exact solution $u$ by a discrete \textit{trial function} $\hat{u}$, which resides in a finite-dimensional function space ($V_h \subset V$) defined over the mesh $\mathcal{T}_h$. In our 1D Poisson example, we define $V_h:=  V \cap \mathbb{P}_2$.
+Let $\{\phi_1,\ldots,\phi_N\}$ be the basis of $V_h$ where $N$ denotes the number of degrees of freedoms of our mesh.
+
+Then, for any $\hat{u}\in V_h$, we have
+\begin{equation}
+    \hat{u} (x) = \sum_{j=1}^N \phi_j(x) \hat{u}_j, \label{eq:femrep}
+\end{equation}
+where $\hat{u}_j$ approximates the solution at the $j$-th nodal point of the mesh. In this work, we employ \textit{Lagrange shape functions} for $\phi_j(x)$. A Lagrange shape function is defined as a piecewise polynomial over an element that equals $1$ at its corresponding nodal point and $0$ at all other nodes associated with the degrees of freedom. Furthermore, these functions satisfy the partition of unity property, meaning $\sum_j \phi_j(x) = 1$ everywhere in the domain (see Figure \ref{fig:shape_functions}). By choosing Lagrange shape functions, the coefficients $u_j$ in Equation \eqref{eq:femrep} directly represent the actual values of the approximate solution at the nodal points, contrasting with other basis choices where coefficients might merely act as interpolation weights.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.8\textwidth}{!}{
+        \begin{tikzpicture}[font=\sffamily, scale=1.25]
+          % Plot (a) Linear basis functions
+          \begin{scope}[xshift=0cm]
+            \node[anchor=north west] at (0,5.5) {\textbf{a)}};
+            % Axes
+            \draw[thick] (0,0) -- (5.5,0) node[right, shift={(-0.3,-0.6)}] {x};
+            \draw[thick] (0,0) -- (0,5.5) node[above, shift={(-0.8,-0.3)}] {$\phi$};
+            % Axis tick labels and grid
+            \foreach \x/\labelx in {0/0, 1.25/0.25, 2.5/0.50, 3.75/0.75, 5/1} {
+              \draw (\x, 0) -- (\x, -0.15) node[below] {\labelx};
+            }
+            \foreach \y/\labely in {0/0, 1.25/0.25, 2.5/0.50, 3.75/0.75, 5/1} {
+              \draw (0, \y) -- (-0.15, \y) node[left] {\labely};
+            }
+            % Vertical dashed lines
+            \foreach \x in {1.25, 2.5, 3.75} {
+              \draw[dashed, gray] (\x, 0) -- (\x, 5.5);
+            }
+            % Nodes
+            \foreach \i/\x in {0/0, 1/1.25, 2/2.5, 3/3.75, 4/5} {
+              \fill (\x, 0) circle (2.5pt) node[anchor=south west, shift={(-0.05, 0.05)}] {\footnotesize $x_\i$};
+            }
+            % Element labels
+            \node at (0.625, -0.45) {\footnotesize $e_1$};
+            \node at (1.875, -0.45) {\footnotesize $e_2$};
+            \node at (3.125, -0.45) {\footnotesize $e_3$};
+            \node at (4.375, -0.45) {\footnotesize $e_4$};
+            % Function phi_1 (red)
+            \draw[red!80!black, thick] (0,0) -- (1.25, 5) -- (2.5, 0);
+            \node[anchor=south west, red!80!black, shift={(-0.1, -0.1)}] at (1.25, 5) {\footnotesize $\phi_1$};
+            % Function phi_2 (green)
+            \draw[green!60!black, thick] (1.25, 0) -- (2.5, 5) -- (3.75, 0);
+            \node[anchor=south west, green!60!black, shift={(-0.1, -0.1)}] at (2.5, 5) {\footnotesize $\phi_2$};
+          \end{scope}
+        
+          % Plot (b) Quadratic basis functions
+          \begin{scope}[xshift=7cm]
+            \node[anchor=north west] at (0,5.5) {\textbf{b)}};
+            % Axes
+            \draw[thick] (0,0) -- (5.5,0) node[right, shift={(-0.3,-0.6)}] {x};
+            \draw[thick] (0,0) -- (0,5.5) node[above, shift={(-0.8,-0.3)}] {$\phi$};
+            % Axis tick labels and grid
+            \foreach \x/\labelx in {0/0, 1.25/0.25, 2.5/0.50, 3.75/0.75, 5/1} {
+              \draw (\x, 0) -- (\x, -0.15) node[below] {\labelx};
+            }
+            \foreach \y/\labely in {0/0, 1.25/0.25, 2.5/0.50, 3.75/0.75, 5/1} {
+              \draw (0, \y) -- (-0.15, \y) node[left] {\labely};
+            }
+            % Vertical dashed lines
+            \foreach \x in {1.25, 2.5, 3.75} {
+              \draw[dashed, gray] (\x, 0) -- (\x, 5.5);
+            }
+            % Nodes (black solid dots)
+            \foreach \i/\x in {0/0, 1/1.25, 2/2.5, 3/3.75, 4/5} {
+              \fill (\x, 0) circle (2.5pt) node[anchor=south west, shift={(-0.05, 0.05)}] {\footnotesize $x_\i$};
+            }
+            % Additional midpoint nodes (hollow red circles)
+            \node[red, circle, draw, inner sep=2pt, thick] (xm12) at (1.875,0) {};
+            \fill[white] (1.875,0) circle (1.5pt);
+            \node[anchor=south west, shift={(-0.05, 0.05)}] at (xm12) {\footnotesize $x_{1,2}$};
+            \foreach \x in {0.625, 3.125, 4.375} {
+                \node[red, circle, draw, inner sep=2pt, thick] at (\x,0) {};
+                \fill[white] (\x,0) circle (1.5pt);
+            }
+            
+            % Element labels
+            \node at (0.625, -0.45) {\footnotesize $e_1$};
+            \node at (1.875, -0.45) {\footnotesize $e_2$};
+            \node at (3.125, -0.45) {\footnotesize $e_3$};
+            \node at (4.375, -0.45) {\footnotesize $e_4$};
+            % Function curves (illustrative parabolic-like shapes with specified roots)
+            % phi_1 (red)
+            \draw[red!80!black, thick, smooth, tension=0.7] plot coordinates {(0,0) (0.625, -0.6) (1.25, 5) (1.875, 0) (2.5, -1)};
+            \node[anchor=south west, red!80!black, shift={(-0.1, -0.1)}] at (1.25, 5) {\footnotesize $\phi_1$};
+            % phi_2 (green)
+            \draw[green!60!black, thick, smooth, tension=0.7] plot coordinates {(1.25, 0) (1.875, -0.6) (2.5, 5) (3.125, 0) (3.75, -1)};
+            \node[anchor=south west, green!60!black, shift={(-0.1, -0.1)}] at (2.5, 5) {\footnotesize $\phi_2$};
+            % phi_1,2 (black) - bubble function for element e2
+            \draw[black, thick, smooth, tension=0.7] plot coordinates {(1.25, 0) (1.875, 5) (2.5, 0)};
+            \node[anchor=south west, shift={(-0.1, -0.1)}] at (1.875, 5) {\footnotesize $\phi_{1,2}$};
+          \end{scope}
+        \end{tikzpicture}
+    }
+    \vspace{-2em}
+    \caption[Lagrange shape functions over a continuous mesh]{Illustration of Lagrange shape functions $\phi$ over a continuous mesh, demonstrating the partition of unity and nodal value properties.}
+    \label{fig:shape_functions}
+\end{figure}
+
+% While shape functions can theoretically be of arbitrary order with varying continuity constraints across element boundaries, we focus principally on linear ($\mathbb{P}_1$) and quadratic ($\mathbb{P}_2$) Lagrange shape functions that maintain continuous transitions between mesh elements. Given the trial solution defined in Equation \eqref{eq:femrep}, we construct the finite element system by substituting $\hat{u}$ into the governing differential equation, which we generally denote by a linear operator as in $\ell(u) = f$. Because $\hat{u}$ is a finite-dimensional approximation, it does not satisfy the continuous equation exactly. This discrepancy results in a non-zero residual function, $R(\hat{u})$, defined over the domain:
+% \begin{equation}
+%     R(\hat{u}) = \ell(\hat{u}) - f. \label{eq:residue}
+% \end{equation}
+
+% To minimize this error and derive a solvable algebraic system, we apply the \emph{Galerkin Method}. The core principle of the Galerkin method is to force the residual to be zero in a weighted average sense. This is achieved by taking an inner product of the residual with a set of arbitrary \textit{test functions}, $v$, and setting the integral over the domain $\Omega$ to zero. What distinguishes the standard Galerkin method from other weighted residual techniques is the specific choice of these test functions: it requires that the test functions $v$ be chosen from the exact same finite-dimensional basis space as the trial functions $\hat{u}$. Consequently, we require the residual to be strictly orthogonal to the basis functions $\phi_j$ used to span the approximate solution space. Multiplying the residual by the test function $v$ and integrating over the domain yields the \textit{weak formulation} of the problem:
+% \begin{equation}
+%     \int_\Omega v \cdot R(\hat{u})  = 0 \quad \text{for all } v \in V_h,
+% \end{equation}
+%  By utilizing integration by parts (via the Gauss-Green formula) on this weak form, we can transfer spatial derivatives from the trial function to the test function, thereby reducing the strict differentiability requirements of the original classical PDE. 
+
+% The core principle of the  {\textit{Galerkin FEM}} is to force the residual to be zero in a weighted average sense. This is achieved by taking an inner product of the residual with a set of known orthogonal basis functions spanning the test space. When applied to incompressible flow systems like the Stokes equations, matching the approximation spaces for velocity and pressure becomes highly delicate. Choosing identical interpolation orders for both variables fields can lead to severe numerical instabilities, manifesting as non-physical checkerboard oscillations in the computed pressure field.
+
+
+What distinguishes the standard Galerkin method from other weighted residual techniques is the specific choice of these test functions: it requires that the test functions $v$ be chosen from the exact same finite-dimensional basis space as the trial functions $\hat{u}$.
+
+% When applying this Galerkin framework to the Stokes equations, the system presents a saddle-point problem. Here, the continuity equation ($\nabla \cdot u = 0$) acts as a kinematic constraint on the velocity, and the pressure field acts as the corresponding Lagrange multiplier. To guarantee the stability and unique solvability of this mixed formulation, the functional spaces chosen for the velocity and pressure fields must satisfy the \emph{Ladyzhenskaya-Babuška-Brezzi (LBB) compatibility condition}, commonly known as the \emph{inf-sup condition} \cite{vanKekenEtAl2008}. 
+
+% The LBB condition dictates that the pressure space cannot be too rich compared to the velocity space; otherwise, the system becomes overconstrained, manifesting numerically as severe, non-physical checkerboard oscillations in the computed pressure field. Formally, there must exist a constant $\beta > 0$, independent of the mesh size, such that for the discrete velocity space $V_h$ and pressure space $Q_h$:
+% \begin{equation}
+%         \inf_{q_h \in Q_h \setminus \{0\}} \sup_{v_h \in V_h \setminus \{0\}} \frac{\int_\Omega q_h (\nabla \cdot v_h)}{\|v_h\|_{V} \|q_h\|_{Q}} \ge \beta.
+% \end{equation}
+
+% To strictly satisfy this compatibility requirement and prevent chaotic pressure oscillations, we utilize the \emph{Taylor-Hood finite element pair ($\mathbb{P}_2$-$\mathbb{P}_1$)} \cite{sadaka2012freefem}. In this mixed formulation, the discrete space for the velocity field is constructed using continuous, piecewise quadratic polynomials ($\mathbb{P}_2$), while the pressure field is approximated using continuous, piecewise linear polynomials ($\mathbb{P}_1$). 
+
+%  {The choice of the Taylor-Hood element pair, denoted as $\mathbb{P}_2$-$\mathbb{P}_1$, is fundamentally governed by the LBB condition. As proven in \cite{sadaka2012freefem} (e.g., Girault and Raviart, 1986), the $\mathbb{P}_2$-$\mathbb{P}_1$ discretization satisfies this condition because the velocity space $V_h$ is sufficiently rich relative to the pressure space $Q_h$. Specifically, the inclusion of quadratic basis functions provides mid-edge degrees of freedom on each triangular element. According to Fortin's Lemma, these mid-edge nodes allow the construction of a bounded projection operator $\Pi_h$ that satisfies $$\int_K \nabla \cdot (v - \Pi_h v) q_h  = 0,$$ for every element $K \in \mathcal{T}_h$. This  richness guarantees that the discrete velocity field can accurately absorb and balance the spatial variations of the continuous linear pressure gradients, thereby avoiding numerical grid-locking.}
+
+
+% \subsection*{Numerical Matrix Analysis}
+
+% Beyond basic matrix operations, the numerical resolution of finite element models heavily relies on the properties of large-scale algebraic systems. Discretizing a linear PDE using the finite element method invariably leads to a linear system of the form $Ax = b$, where $A \in \mathbb{R}^{n \times n}$ is the global stiffness matrix, $x$ is the vector of unknown nodal values, and $b$ is the load vector. 
+
+% A defining characteristic of the global matrix $A$ in finite element analysis is its \emph{sparsity}. Because the Lagrange shape functions (basis functions) used to construct the finite element spaces have strictly local support, the interaction between two basis functions $\phi_i$ and $\phi_j$ is exactly zero unless their corresponding nodes share an element in the mesh. Consequently, the vast majority of the entries in $A$ are zero. Instead of having $n^2$ non-zero entries like a dense matrix, a finite element matrix is considered \emph{sparse} because the total number of non-zero elements is roughly proportional to $n$. More precisely, since any given node only interacts with a small set of adjacent nodes, the number of non-zero entries in any row of $A$ is bounded by a small constant that is completely independent of the total system size $N$. To exploit this property, finite element codes do not store sparse matrices as dense two-dimensional arrays; instead, they utilize specialized data structures, such as \emph{Sparse LU}, \emph{Compressed Sparse Row (CSR)} or \emph{Compressed Sparse Column (CSC)} formats, which store only the non-zero values and their coordinate indices. This drastically reduces both memory consumption and computational overhead.
+
+% Solving the sparse system $Ax = b$ efficiently requires specialized numerical algorithms, one method is using \emph{direct}  solvers.
+
+% Direct methods solve the linear system by factoring the matrix $A$ into the product of simpler matrices, typically through LU decomposition ($A = LU$) for general matrices, or Cholesky decomposition ($A = LL^\top$) for symmetric positive-definite matrices. While direct solvers are highly robust and accurate, they suffer from a phenomenon known as \emph{fill-in}, where zero entries in the original sparse matrix $A$ become non-zero in the factors $L$ and $U$ during Gaussian elimination. To minimize fill-in and preserve memory, sparse direct solvers apply graph-theoretic reordering algorithms (such as the Reverse Cuthill-McKee or Minimum Degree algorithms) to permute the rows and columns of $A$ before factorization, effectively clustering the non-zero entries closer to the main diagonal.
+
+% To accelerate the convergence of iterative solvers, the system is typically transformed using a \emph{preconditioner} $M$. Preconditioning replaces the original system $Ax = b$ with an equivalent system, such as $M^{-1}Ax = M^{-1}b$, where $M$ is chosen such that it approximates $A$ but is much cheaper to invert. Common preconditioning techniques in finite element software include Incomplete LU (ILU) factorization and algebraic multigrid (AMG) methods. Understanding the interplay between sparse matrix topology, solver choice, and preconditioning is vital for ensuring the stability and efficiency of the mantle-wedge flow simulations presented in this study.
+
+
+% \subsection*{1D Poisson Model}
+
+% Before tackling the complex, coupled system of equations governing mantle-wedge flow, it is instructive to demonstrate the Finite Element Method on a simplified scalar problem. This section considers the 1D Poisson model, derived as the simplest stationary reduction of the advection-diffusion energy equation. By eliminating fluid mechanics and transient effects, we isolate the fundamental mechanics of the FEM. Here, we outline the complete procedure: generating shape functions, constructing the weak formulation, evaluating local integrals, and assembling the global matrix-vector system. This serves as a foundational exercise to illustrate the core computational nomenclature used throughout this thesis.
+
+% % The simplest reduction of the energy equation \eqref{eq:advec} is the 1D Poisson problem. By assuming a stationary medium ($v = 0$), the mechanical equations \eqref{eq:stokes} and \eqref{eq:incomp} are eliminated entirely. Furthermore, assuming steady-state conditions ($\partial_t T = 0$) and a constant thermal conductivity, the advection-diffusion equation simplifies to purely conductive heat transfer:
+% % \begin{align}
+% %     \rho c_p \left(0 + 0 \cdot \nabla T \right) &= k \nabla^2 T + H \\
+% %     - \Delta T &= \frac{H}{k} =: f.
+% % \end{align}
+
+% To illustrate the methodology, consider this 1D Poisson equation on the spatial domain $\Omega = (0,1)$:
+% \begin{equation}
+%     - \frac{\mathrm{d}^2 u}{\mathrm{d} x^2}  = f. \label{eq:poisson}
+% \end{equation}
+% Let the continuous source term be given by $$f(x) = \frac{1}{4} \pi^2 \sin{\left(\frac{\pi x}{2}\right)}.$$ The domain is subject to the following boundary conditions:
+% \begin{align}
+%     u &= 0 \quad \text{at} \quad x = 0, \label{eq:bd1} \\
+%     \frac{\mathrm{d}u}{\mathrm{d} x} &= 0 \quad \text{at} \quad x = 1. \label{eq:bd2}
+% \end{align}
+% Equation \eqref{eq:bd1} is a Dirichlet boundary condition fixing the temperature at the left boundary, while Equation \eqref{eq:bd2} is a Neumann boundary condition imposing a symmetry plane (zero heat flux) at the right boundary. The exact analytical solution for this specific configuration is $$u(x) = \sin \left(\frac{\pi x}{2}\right).$$
+
+Following the Galerkin approach, we approximate the exact solution $u$ with a discrete trial function $$u(x) \approx \hat{u}(x) = \sum_{j=1}^n u_j \phi_j(x).$$ 
+
+In practice, this discretization is handled computationally by generating a mesh and defining a finite element space over it. 
+
+
+Multiplying the governing continuous equation by a test function $\phi_i$ and minimizing the residual over the domain yields the integral equation:
+\begin{equation}
+    - \int_0^1 \phi_i \frac{\mathrm{d}^2 \hat{u}}{\mathrm{d} x^2} \; \mathrm{d}x   = \int_0^1 \phi_i f \; \mathrm{d}x   \quad \text{for } i=1,\ldots,n.
+\end{equation}
+Integrating the left side by parts transfers the spatial derivative to the test function and produces a boundary term:
+\begin{equation}
+    \int_0^1 \frac{\mathrm{d} \phi_i}{\mathrm{d}x}  \frac{\mathrm{d} \hat{u}}{\mathrm{d}x} \; \mathrm{d}x - \left[ \phi_i \frac{\mathrm{d} \hat{u}}{\mathrm{d}x} \right]_0^1 = \int_0^1 \phi_i f \;\mathrm{d}x  \quad \text{for } i=1,\ldots,n.
+\end{equation}
+
+Evaluating the boundary term yields $[\phi_i \hat{u}']_0^1 = \phi_i(1)\hat{u}'(1) - \phi_i(0)\hat{u}'(0)$. The natural boundary condition dictates that the flux at $x=1$ is zero ($\hat{u}'(1) = 0$). Furthermore, because the essential boundary condition at $x=0$ ($u = 0$) is explicitly enforced, the test functions associated with the unknown interior degrees of freedom must vanish at the Dirichlet boundary, meaning $\phi_i(0) = 0$. Consequently, the boundary term evaluates entirely to zero. 
+
+This weak formulation yields a discrete $n \times n$ matrix-vector system $S \bar {u} = \bar{f}$, defined component-wise by:
+\begin{align}
+    ({S})_{ij} &= \int_0^1 \frac{\mathrm{d}\phi_i}{\mathrm{d}x} \frac{\mathrm{d}\phi_j}{\mathrm{d}x} \;\mathrm{d}x  , \\
+    ({\bar{f}})_i &= \int_0^1 \phi_i f \;\mathrm{d}x  .
+\end{align}
+Here, the discrete vector $\bar {u}$ contains the unknown nodal temperatures $u_j$ corresponding to the non-Dirichlet nodes. To compute the entries of the stiffness matrix ${S}$, we partition the domain into $n_e$ elements of uniform length $\Delta x = 1/n_e$, bounded by nodal coordinates $x_i$. Applying standard linear Lagrange ($\mathbb{P}_1$) shape functions within an arbitrary element $e_i$ defined on $[x_{i-1}, x_i]$ yields:
+\begin{equation}
+    \lambda_{i-1}(x) = \frac{x_{i} - x}{\Delta x}, \quad \lambda_{i}(x) = \frac{x-x_{i-1}}{\Delta x}.
+\end{equation}
+
+By defining our global basis functions $\phi_i$ as the union of these local element functions, the local spatial derivatives become simple constants ($\pm 1/\Delta x$). Evaluating the integral $({S})_{ij}$ element by element and summing the contributions allows us to assemble the global stiffness matrix. Because each node only shares support with its immediate neighbors, the resulting matrix is tridiagonal:
+\begin{equation}
+    \frac{1}{\Delta x} 
+    \begin{bmatrix} 
+    2 & -1 & 0 & \cdots & 0 & 0 & 0 \\ 
+    -1 & 2 & -1 & \cdots & 0 & 0 & 0 \\ 
+    \vdots & \vdots & \vdots & \ddots & \vdots & \vdots & \vdots \\ 
+    0 & 0 & 0 & \cdots & -1 & 2 & -1 \\ 
+    0 & 0 & 0 & \cdots & 0 & -1 & 1
+    \end{bmatrix}  
+    \begin{bmatrix} u_1\\ u_2\\ \vdots \\ u_{n-1}\\ u_{n}\end{bmatrix} 
+    =  
+    \begin{bmatrix} 
+    \int_0^1 f \phi_1 \;\mathrm{d}x   \\ 
+    \int_0^1 f \phi_2 \;\mathrm{d}x   \\ 
+    \vdots \\ 
+    \int_0^1 f \phi_{n-1} \;\mathrm{d}x  \\ 
+    \int_0^1 f \phi_n \;\mathrm{d}x
+    \end{bmatrix}.
+\end{equation}
+Note the final diagonal entry is $1$ instead of $2$ due to the Neumann boundary condition terminating the domain without an adjacent element. This symmetric, sparse matrix structure is a hallmark of the finite element method and allows for the utilization of highly efficient linear solvers. 
+
+
+% We can extend the foundational concepts of the 1D Finite Element Method by analyzing it in two dimensions. Consider the classic 2D Poisson equation:
+% $$-\Delta {u} = f \quad \text{in } \Omega.$$
+
+% To establish a well-posed physical problem, this governing differential equation must be constrained by boundary conditions defined along the domain edge, $\partial\Omega$. We partition this boundary into three mutually exclusive segments ($\partial\Omega_D$, $\partial\Omega_N$, and $\partial\Omega_R$) such that their union completely encloses the domain. The system may be subject to a combination of the following boundary constraints:
+% \begin{align*} 
+% {u} &= g_D \quad &&\text{on } \partial \Omega _D \\ 
+% \nabla {u}\cdot \hat{n} &= g_N \quad &&\text{on } \partial \Omega _N 
+% \end{align*}
+% Here, $\widehat{{n}}$ is the outward-pointing unit normal vector, while $g_D$, $g_N$, and $g_R$ represent prescribed, known functions of space. Specifically, the Dirichlet boundary condition is imposed along $\partial\Omega_D$ and Neumann condition on $\partial\Omega_N$.
+
+% The first step in discretizing the Poisson equation is constructing its weak formulation. This is achieved by multiplying the strong form by an arbitrary test function, $v$, and integrating the residual over the entire spatial domain $\Omega$:
+% $$-\int _\Omega {u}_t \nabla ^2 {u}   = \int _\Omega {u}_t f  $$
+% Applying integration by parts (via Green's first identity) to the left-hand side transfers one spatial derivative from the unknown field to the test function, yielding:
+% $$\int _\Omega \nabla {u}_t \cdot \nabla {u}   - \int _{\partial \Omega } {u}_t \nabla u\cdot \hat{n}   = \int _\Omega {u}_t f  $$
+% This serves two purposes. First, it reduces the strict continuity requirements on our numerical solution $u$, demanding only that its first derivatives remain square-integrable. Second, the resulting boundary integral allows Neumann and Robin flux conditions to be incorporated ``naturally'' into the equation. 
+
+% Conversely, Dirichlet conditions cannot be satisfied purely through integration; they are considered ``essential'' conditions that must be enforced explicitly on the trial space. Consequently, the test functions are defined to vanish along the Dirichlet boundary ($v = 0$ on $\partial\Omega_D$). Substituting the corresponding boundary conditions into the boundary integral yields the final weak form: find $u$ such that $u=g_D$ on $\partial\Omega_D$ and
+% $$\int_{\Omega} \nabla v \cdot \nabla u   - \int_{\partial\Omega_N} v g_N   - \int_{\partial\Omega_R} v (g_R - au)   = \int_{\Omega} v f  $$
+% for all valid test functions $v$.
+ 
+% Provided the analytical solution is sufficiently smooth, the strong and weak forms are mathematically equivalent. We transition to a discrete system using a Galerkin approximation, where both the trial solution $u$ and the test function $v$ are expanded as linear combinations of finite element shape functions $\phi$:
+% $$\tilde{u} = \sum _j u_j \phi _j, \quad \tilde{u}_t = \sum_i u_{ti} \phi_i$$
+% where $u_j$ are the unknown nodal values. Substituting these discrete expansions into the weak form, factoring out the arbitrary test coefficients $u_{ti}$, and assuming the shape functions are continuous across elements, generates the global discrete equation:
+% \begin{align*} 
+% \sum _j{u}_j \left( \sum _k \int _{e_k} \nabla \phi _i \cdot \nabla \phi _j   + \sum _k \int _{\partial e_k \cap {\partial \Omega _R}} a \phi _i \phi _j   \right) &= \\
+% \sum _k \int _{e_k} \phi _i f   + \sum _k \int _{\partial e_k \cap {\partial \Omega _N}} \phi _i g_N   &+ \sum _k \int _{\partial e_k \cap {\partial \Omega _R}} \phi _i g_R  
+% \end{align*}
+% Note that the integration over the global domain $\Omega$ is evaluated computationally by summing the elemental integrals over each mesh element $e_k$. Because the shape functions possess compact support (meaning they evaluate to zero everywhere except within elements directly adjacent to the node) these integrals are highly localized. 
+
+% This formulation naturally assembles into a linear algebraic matrix-vector system $S\bar{u} = \bar{f}$. The global stiffness matrix $S$ and the right-hand side load vector $\bar{f}$ are defined component-wise as:
+
+% \begin{align*}
+%     (S)_{ij} &= \sum _k\int _{e_k} \nabla \phi _i \cdot \nabla \phi _j   + \sum _k \int _{\partial e_k \cap {\partial \Omega _R}} a \phi _i \phi _j   \\
+% (\bar{f})_i &= \sum _k \int _{e_k} \phi _i f   + \sum _k \int _{\partial e_k \cap {\partial \Omega _N}} \phi _i g_N   + \sum _k \int _{\partial e_k \cap {\partial \Omega _R}} \phi _i g_R 
+% \end{align*}
+
+% The compact support of the shape functions ensures that the assembled stiffness matrix $S$ is highly sparse, enabling the use of rapid, computationally efficient linear solvers to compute the solution vector $\bar{u}$.
+
+% To validate our computational implementation of this 2D Poisson framework, we employ the Method of Manufactured Solutions. This technique involves selecting an arbitrary, analytical function, mapping it through the governing differential operator to yield a synthetic source term, and applying the function's boundary traces as boundary conditions. For instance, consider the exact manufactured solution defined on a unit square domain, $\Omega = [0, 1] \times [0, 1]$:
+% $$u(x, y) = \exp\left(x + \frac{y}{2}\right)$$
+% Applying the negative Laplacian to this function produces the corresponding synthetic source term $f$:
+% $$-\Delta u = -\frac{5}{4} \exp \left( x + \frac{y}{2} \right)$$
+% To complete the well-posed problem, we constrain the domain edges by imposing essential Dirichlet conditions on the bottom and left boundaries, alongside natural Neumann boundary conditions on the top and right boundaries:
+% \begin{align*} 
+% u &= \exp\left(x + \frac{y}{2}\right) \quad &&\text{on } \partial\Omega \text{ where } x = 0 \text{ or } y = 0 \\ 
+% \nabla u \cdot \widehat{n} &= \exp\left(x + \frac{y}{2}\right) \quad &&\text{on } \partial\Omega \text{ where } x = 1 \\ 
+% \nabla u \cdot \widehat{n} &= \frac{1}{2} \exp\left(x + \frac{y}{2}\right) \quad &&\text{on } \partial\Omega \text{ where } y = 1 
+% \end{align*}
+% Solving this configuration numerically allows us to directly benchmark the precision of our finite element solver against a known, exact state.
+
+% Listing \ref{lst:poisson2d} provides the complete FreeFEM++ implementation for solving the 2D manufactured Poisson problem described above. The script begins by generating a structured $20 \times 20$ unit square mesh on the domain $(0,1) \times (0,1)$ and defining a continuous, piecewise quadratic ($\mathbb{P}_2$) finite element space. Next, the analytical source term and boundary functions are declared, directly mirroring the formulation. The core of the implementation utilizes FreeFEM++'s \texttt{varf} (variational formulation) syntax to computationally define the weak form's bilinear and linear operators. Finally, the script assembles the global sparse stiffness matrix and load vector, applies the essential Dirichlet boundary constraints, and executes a direct linear solve to compute and visualize the discrete scalar field.
+
+% \begin{ff}[label=lst:poisson2d]{2D Poisson Problem with Manufactured Solution}
+% mesh Th = square(20,20);
+% plot(Th, wait=true);
+% fespace Vh(Th, P2);
+% Vh u, v;
+
+% func f = 0.25 * pi * sin(0.5 * pi * x);
+% func gD = exp(x + 0.5*y);
+% func gN1 = exp(x + 0.5*y);
+% func gN2 = 0.5*exp(x + 0.5*y);
+
+% varf poisson(u, v) = int2d(Th)( 
+%     dx(u)*dx(v) + dy(u)*dy(v) 
+%   )
+%   + on(1, u=gD)
+% ;
+
+% varf rhs(u,v) = int2d(Th)( 
+%   f*v 
+% );
+
+% matrix A = poisson(Vh, Vh);
+
+% real[int] ff = rhs(0, Vh);
+% real[int] bc = poisson(0, Vh);
+% ff += bc; 
+% u[] = A^-1 * ff;
+% plot(u);
+% \end{ff}
+
+
+
+
+
+
+% To guarantee the stability and unique solvability of this mixed formulation, the functional spaces chosen for the velocity and pressure fields must satisfy the \emph{Ladyzhenskaya-Babuška-Brezzi (LBB) compatibility condition}, commonly known as the \emph{inf-sup condition} \cite{vanKekenEtAl2008}. The LBB condition dictates that the pressure space cannot be too rich compared to the velocity space; otherwise, the system becomes overconstrained, manifesting numerically as severe, non-physical checkerboard oscillations in the computed pressure field. Formally, there must exist a constant $\beta > 0$, independent of the mesh size, such that for the discrete velocity space $V_h$ and pressure space $Q_h$:
+% \begin{equation}
+%         \inf_{q_h \in Q_h \setminus \{0\}} \sup_{v_h \in V_h \setminus \{0\}} \frac{\int_\Omega q_h (\nabla \cdot v_h)}{\|v_h\|_{V} \|q_h\|_{Q}} \ge \beta.
+% \end{equation}
+
+% To strictly satisfy this compatibility requirement and prevent chaotic pressure oscillations, we utilize the \emph{Taylor-Hood finite element pair ($\mathbb{P}_2$-$\mathbb{P}_1$)} \cite{sadaka2012freefem}. In this mixed formulation, the discrete space for the velocity field is constructed using continuous, piecewise quadratic polynomials ($\mathbb{P}_2$), while the pressure field is approximated using continuous, piecewise linear polynomials ($\mathbb{P}_1$).  {The choice of the Taylor-Hood element pair, denoted as $\mathbb{P}_2$-$\mathbb{P}_1$, is fundamentally governed by the LBB condition. As proven in \cite{sadaka2012freefem} (e.g., Girault and Raviart, 1986), the $\mathbb{P}_2$-$\mathbb{P}_1$ discretization satisfies this condition because the velocity space $V_h$ is sufficiently rich relative to the pressure space $Q_h$. Specifically, the inclusion of quadratic basis functions provides mid-edge degrees of freedom on each triangular element. According to Fortin's Lemma, these mid-edge nodes allow the construction of a bounded projection operator $\Pi_h$ that satisfies $$\int_K \nabla \cdot (v - \Pi_h v) q_h  = 0,$$ for every element $K \in \mathcal{T}_h$. This richness guarantees that the discrete velocity field can accurately absorb and balance the spatial variations of the continuous linear pressure gradients, thereby avoiding numerical grid-locking.}
+
+% \subsection{ {Numerical Matrix Analysis}}
+
+% Beyond basic matrix operations, the numerical resolution of finite element models heavily relies on the properties of large-scale algebraic systems. Discretizing a linear PDE using the finite element method invariably leads to a linear system of the form $Ax = b$, where $A \in \mathbb{R}^{n \times n}$ is the global stiffness matrix, $x$ is the vector of unknown nodal values, and $b$ is the load vector. A defining characteristic of the global matrix $A$ in finite element analysis is its \emph{sparsity}. Because the Lagrange shape functions (basis functions) used to construct the finite element spaces have strictly local support, the interaction between two basis functions $\phi_i$ and $\phi_j$ is exactly zero unless their corresponding nodes share an element in the mesh. Consequently, the vast majority of the entries in $A$ are zero. Instead of having $n^2$ non-zero entries like a dense matrix, a finite element matrix is considered \emph{sparse} because the total number of non-zero elements is roughly proportional to $n$. More precisely, since any given node only interacts with a small set of adjacent nodes, the number of non-zero entries in any row of $A$ is bounded by a small constant that is completely independent of the total system size $N$. To exploit this property, finite element codes do not store sparse matrices as dense two-dimensional arrays; instead, they utilize specialized data structures, such as \emph{Sparse LU}, \emph{Compressed Sparse Row (CSR)} or \emph{Compressed Sparse Column (CSC)} formats, which store only the non-zero values and their coordinate indices. This drastically reduces both memory consumption and computational overhead.
+
+% Solving the sparse system $Ax = b$ efficiently requires specialized numerical algorithms, broadly categorized into \emph{direct} and \emph{iterative} solvers:
+
+% \begin{enumerate}
+%     \item \textbf{Direct Solvers:} Direct methods solve the linear system by factoring the matrix $A$ into the product of simpler matrices, typically through LU decomposition ($A = LU$) for general matrices, or Cholesky decomposition ($A = LL^\top$) for symmetric positive-definite matrices. While direct solvers are highly robust and accurate, they suffer from a phenomenon known as \emph{fill-in}, where zero entries in the original sparse matrix $A$ become non-zero in the factors $L$ and $U$ during Gaussian elimination. To minimize fill-in and preserve memory, sparse direct solvers apply graph-theoretic reordering algorithms (such as the Reverse Cuthill-McKee or Minimum Degree algorithms) to permute the rows and columns of $A$ before factorization, effectively clustering the non-zero entries closer to the main diagonal.
+%     \item \textbf{Iterative Solvers:} For exceptionally large three-dimensional or highly refined two-dimensional geodynamic models, the memory required for direct factorization becomes prohibitive. In such cases, iterative solvers, particularly \emph{Krylov subspace methods}, are preferred. These algorithms generate a sequence of approximate solutions that progressively converge to the exact solution. For symmetric positive-definite matrices, the Conjugate Gradient (CG) method is the standard choice, while the Generalized Minimal Residual (GMRES) method is employed for non-symmetric matrices (such as those arising from advection-dominated flows).
+% \end{enumerate}
+
+% To accelerate the convergence of iterative solvers, the system is typically transformed using a \emph{preconditioner} $M$. Preconditioning replaces the original system $Ax = b$ with an equivalent system, such as $M^{-1}Ax = M^{-1}b$, where $M$ is chosen such that it approximates $A$ but is much cheaper to invert. Common preconditioning techniques in finite element software include Incomplete LU (ILU) factorization and algebraic multigrid (AMG) methods. Understanding the interplay between sparse matrix topology, solver choice, and preconditioning is vital for ensuring the stability and efficiency of the mantle-wedge flow simulations presented in this study.
+
+% \subsection{ {Demonstration of FEM Applied to the 2D Poisson Equation}}
+% Before tackling the complex coupled equations governing mantle-wedge dynamics, we first demonstrate the application of  {FEM} on a simplified scalar case: the classic 2D Poisson equation. Consider:
+% $$-\Delta {u} = f \quad \text{in } \Omega.$$
+% Integrating by parts allows Neumann and Robin flux conditions to be incorporated ``naturally'' into the equation. Conversely, Dirichlet conditions cannot be satisfied purely through integration; they are considered ``essential'' conditions that must be enforced explicitly on the trial space. Consequently, the test functions are defined to vanish along the Dirichlet boundary ($v = 0$ on $\partial\Omega_D$). Substituting the corresponding boundary conditions into the boundary integral yields the final weak form: find $u$ such that $u=g_D$ on $\partial\Omega_D$ and
+% $$\int_{\Omega} \nabla v \cdot \nabla u\;\mathrm{d}x - \int_{\partial\Omega_N} v g_N\;\mathrm{d}s - \int_{\partial\Omega_R} a \phi _i \phi _j\;\mathrm{d}s = \int_{\Omega} v f\;\mathrm{d}x.$$
+
+% To validate our computational implementation of this 2D Poisson framework, we employ the Method of Manufactured Solutions. Testing the execution numerically allows us to directly benchmark the precision of our finite element solver against a known, exact state. Listing \ref{code:poisson2d} provides the complete FreeFEM++ implementation for solving the 2D manufactured Poisson problem described above.
+
+% \begin{ff}[label={code:poisson2d}]{2D Poisson Problem with Manufactured Solution}
+% mesh Th = square(20,20);
+% plot(Th, wait=true);
+% fespace Vh(Th, P2);
+% Vh u, v;
+% func f = -1.25 * exp(x + 0.5*y);
+% func gD = exp(x + 0.5*y);
+% func gN1 = exp(x + 0.5*y);
+% func gN2 = 0.5*exp(x + 0.5*y);
+% varf poisson(u, v) = int2d(Th)( 
+%     dx(u)*dx(v) + dy(u)*dy(v) 
+%   )
+%   + on(1, 4, u=gD)
+% ;
+% varf rhs(u,v) = int2d(Th)( 
+%     f*v 
+%   )
+%   + int1d(Th, 2)(gN1*v)
+%   + int1d(Th, 3)(gN2*v)
+% ;
+% matrix A = poisson(Vh, Vh);
+% real[int] ff = rhs(0, Vh);
+% real[int] bc = poisson(0, Vh);
+% ff += bc; 
+% u[] = A^-1 * ff;
+% plot(u, wait=true);
+% \end{ff}
+
+
+
+\section{Application: 2D Poisson Problem}
+\label{sec:poisson_2d}
+
+Having established the fundamental framework of weak formulations, Galerkin discretization, and element-level evaluations within a transparent 1D environment, we expand the methodology to multidimensional spaces. In geological modeling—such as evaluating thermal structures or pressure gradients within the Earth's mantle wedge—problems are fundamentally multidimensional and feature complex, mixed boundary conditions. 
+
+We extend our running example to a bounded two-dimensional Lipschitz domain $\Omega \subset \mathbb{R}^2$. The strong form of the 2D Poisson problem is written as:
+\begin{equation}
+    -\Delta u = f \quad \text{in } \Omega.
+    \label{eq:poisson2d_strong}
+\end{equation}
+To generalize the boundaries, we partition the boundary $\partial \Omega$ into three distinct, non-overlapping regions: a Dirichlet boundary $\partial\Omega_D$, a Neumann boundary $\partial\Omega_N$, and a Robin boundary $\partial\Omega_R$, such that $\partial\Omega = \partial\Omega_D \cup \partial\Omega_N \cup \partial\Omega_R$. The corresponding boundary conditions are prescribed as follows:
+\begin{align}
+    u &= g_D \quad \text{on } \partial\Omega_D, \label{eq:bc_dirichlet} \\
+    \nabla u \cdot \hat{n} &= g_N \quad \text{on } \partial\Omega_N, \label{eq:bc_neumann} \\
+    \nabla u \cdot \hat{n} + a u &= g_R \quad \text{on } \partial\Omega_R, \label{eq:bc_robin}
+\end{align}
+where $\hat{n}$ is the outward-pointing unit normal vector to the boundary, $g_D$, $g_N$, and $g_R$ are given boundary functions, and $a$ is a positive scalar coefficient.
+
+To construct the multi-dimensional variational form, we choose a test space $V$ whose functions are defined to vanish strictly along the Dirichlet boundary ($v = 0$ on $\partial\Omega_D$). Multiplying Eq.~\eqref{eq:poisson2d_strong} by $v \in V$ and applying Green's first identity yields:
+\begin{equation}
+    \int_{\Omega} \nabla v \cdot \nabla u - \int_{\partial\Omega} v (\nabla u \cdot \hat{n}) = \int_{\Omega} v f.
+\end{equation}
+Splitting the boundary integral across the partitioned boundary zones and substituting the Neumann~\eqref{eq:bc_neumann} and Robin~\eqref{eq:bc_robin} boundary conditions isolates the boundary flux terms. Because $v=0$ on $\partial\Omega_D$, that portion drops out entirely. The final weak form reads: find $u$ such that $u=g_D$ on $\partial\Omega_D$ and
+\begin{equation}
+    \int_{\Omega} \nabla v \cdot \nabla u + \int_{\partial\Omega_R} a v u = \int_{\Omega} v f + \int_{\partial\Omega_N} v g_N + \int_{\partial\Omega_R} v g_R.
+\end{equation}
+
+To validate our computational implementation of this 2D Poisson framework, we employ the Method of Manufactured Solutions (MMS). Testing the execution numerically allows us to directly benchmark the precision of our finite element solver against a known, exact analytical state. Listing \ref{code:poisson2d} provides the complete FreeFEM++ implementation for solving this 2D manufactured Poisson problem using higher-order Quadratic Lagrange ($\mathbb{P}_2$) continuous elements.
+
+\begin{ff}[label={code:poisson2d}]{2D Poisson Problem with Manufactured Solution}
+mesh Th = square(20,20);
+plot(Th, wait=true);
+fespace Vh(Th, P2);
+Vh u, v;
+
+// Define manufactured solution fields
+func f = -1.25 * exp(x + 0.5*y);
+func gD = exp(x + 0.5*y);
+func gN = exp(x + 0.5*y); 
+
+// Bilinear form definition and boundary integration 
+problem poisson(u, v) = 
+    int2d(Th)( dx(u)*dx(v) + dy(u)*dy(v) )
+    - int2d(Th)( f*v )
+    - on(1, u=gD); // Enforce Dirichlet boundary conditions
+
+poisson;
+plot(u, fill=true, value=true);
+\end{ff}

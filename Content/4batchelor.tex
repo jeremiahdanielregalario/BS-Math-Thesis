@@ -1,0 +1,287 @@
+\chapter{Batchelor’s Cornerflow Model}
+\label{chap:batchelor}
+
+This chapter presents the foundational physical and mathematical framework of an idealized $n$-dimensional Stokes flow on a corner geometry established by Batchelor (1967), known as the Bathelor's cornerflow model. We detail the analytical derivation of this system by employing Clairaut's theorem and introducing a two-dimensional scalar stream function to satisfy the mass conservation constraint, which successfully reduces the governing partial differential equations to a single biharmonic equation. Finally, the chapter transitions from the continuous analytical model to the numerical preparation required for finite element discretization by deriving the mixed weak form.
+
+\begin{figure}[htbp]
+    \centering\includegraphics[width=\linewidth]{Figures/corrected-13.png}
+    \caption[The idealized mathematical formulation of Batchelor's cornerflow model]{(a) Schematic representation of a natural subduction zone, highlighting the descending slab and the induced mantle-wedge circulation. (b) The idealized mathematical formulation of Batchelor's cornerflow model, defining the semi-infinite fluid domain bounded by a stationary overriding plate and a subducting slab moving at a constant kinematic velocity $\mathrm{U}$ with a dip angle $\alpha$.}
+    \label{fig:semi-infinite}
+\end{figure} 
+In a subduction zone, mantle flow is predominantly driven by the kinematic motion of the descending slab, which entrains the adjacent mantle wedge and induces a convective cornerflow. Predicting the physical state of subduction zones via a kinematic-dynamic approach requires solving a coupled system of equations. By applying conservation of momentum and mass, and imposing several simplifying assumptions, we arrive at the nondimensional Stokes equation \eqref{eq:stokes} and the incompressibility constraint \eqref{eq:incomp}:
+
+\begin{equation}
+    -\nabla \cdot \left(2 \eta \varepsilon( u) \right) + \nabla p = f,\label{eq:stokes}
+\end{equation}
+\begin{equation}
+    \nabla \cdot  u = 0, \label{eq:incomp}
+\end{equation}
+where $ u$ represents the velocity field, $p$ is the dynamic pressure, $\eta$ is the dynamic viscosity.  {Here, $\varepsilon(u) = \frac{1}{2}\left(\nabla u + \nabla u^\top\right)$ denotes the symmetric strain rate tensor (or rate-of-deformation tensor), which represents the symmetric component of the fluid velocity gradient and mathematically describes the fluid's rate of localized shear and stretching.}
+
+The Stokes equation effectively balances viscous, pressure, and buoyancy forces within the mantle. In subduction environments, both viscosity and buoyancy are inherently dependent on temperature and material composition. By defining the slab motion as a kinematic boundary constraint at the wedge base, we can temporarily neglect thermal buoyancy ($f = 0$).
+Realistically, the Earth's mantle exhibits a highly complex, non-linear rheology where viscosity is strongly dependent on local temperature, pressure, and strain rates. However, to validate our numerical framework against an exact theoretical benchmark, we initially assume an \textit{isoviscous rheology}. This assumption simplifies the model by treating the dynamic viscosity as perfectly uniform and constant throughout the entire mantle wedge domain. By applying this isoviscous assumption and normalizing the constant viscosity ($2\eta = 1$), the general momentum and mass conservation equations decouple from the energy equation and simplify into the classic linear Stokes flow:
+\begin{align}
+    -\nabla \cdot \varepsilon( u) +  \nabla p &= 0 \quad \text{in } \Omega, \label{eq:momentum} \\
+    \nabla \cdot  u &= 0 \quad \text{in } \Omega. \label{eq:mass}
+\end{align}
+
+This highly idealized scenario allows us to validate our numerical Stokes implementation against the analytical solution derived by Batchelor (1967) \cite{batchelor2000introduction}.
+
+
+
+
+
+\section{Derivation of Analytical Solution}
+
+We seek an analytical representation of steady, incompressible, isoviscous Stokes flow within a wedge geometry. In the absence of body forces, the momentum equation \eqref{eq:momentum} can be simplified by leveraging the incompressibility constraint, $\nabla \cdot u = 0$. Assuming a twice continuously differentiable velocity field, Clairaut's theorem permits the interchange of partial derivatives to establish the vector identity $\nabla \cdot (\nabla u^\top) = \nabla(\nabla \cdot u)$. Because the flow is divergence-free, this transposition term vanishes identically ($\nabla \cdot (\nabla u^\top) = 0$), reducing the momentum equation directly to
+\begin{equation*}
+- \frac{1}{2} \nabla^2  u + \nabla p = 0.
+\end{equation*}
+To eliminate the pressure term and further simplify the system, we subsequently apply the curl operator ($\nabla \times$) to the entire equation.
+
+Recall that the curl of any scalar gradient is identically zero ($\nabla \times  \nabla p = 0$). Furthermore, because the dynamic viscosity $\eta$ is constant, the curl and the Laplacian operators commute, yielding:
+\begin{equation}
+    \nabla^2 (\nabla \times  u) = 0.\label{eq:stream}
+\end{equation}
+This demonstrates that the Laplacian of the fluid's vorticity ($\omega = \nabla \times  u$) is zero. Because the flow is two-dimensional and satisfies the incompressibility constraint ($\nabla \cdot  u = 0$), we can satisfy this mass conservation exactly by introducing a scalar stream function $\psi(x,y)$. By defining the velocity components as the orthogonal spatial derivatives of this stream function:
+\begin{equation}
+    u = \begin{bmatrix} \partial_y \psi \\ - \partial_x \psi \end{bmatrix},
+\end{equation}
+the incompressibility constraint is fulfilled, since $\partial_x(\partial_y \psi) + \partial_y(-\partial_x \psi) = 0$.  {In general Stokes, by virtue of the Helmholtz decomposition theorem \cite{girault1986fem}, any divergence-free solenoidal velocity field defined on a simply connected two-dimensional domain can be written uniquely as the curl of a scalar stream function $\psi$. In three dimensions, this formulation naturally generalizes to the curl of a vector potential field $\phi$ (where $v = \nabla \times \phi$), demonstrating that representing the solutions of the incompressible Stokes equations via potential stream frameworks is universally valid.}
+
+With this definition established, we evaluate the out-of-plane vorticity. In two dimensions, the curl of the velocity field has only a $z$-component:
+\begin{equation}
+    \nabla \times  u = \left( \partial_x v_y - \partial_y  v_x \right) \hat{k}.
+\end{equation}
+Substituting our stream function definitions into this curl operator yields:
+\begin{equation}
+    \nabla \times  u = \left( \partial_x\left(-\partial_x \psi\right) - \partial_y \left(\partial_y \psi\right) \right) \hat{k} = - \left( \partial^2_x \psi + \partial^2_y \psi \right) \hat{k}.
+\end{equation}
+Factoring out the negative sign reveals that the term in parentheses is precisely the spatial Laplacian operator ($\nabla^2$). Thus, the vorticity reduces exactly to the negative Laplacian of the stream function ($\nabla \times  u = -\nabla^2 \psi \hat{k}$). Substituting this relationship back into the vorticity equation yields the governing biharmonic equation for the stream function:
+\begin{equation}
+    \nabla^4 \psi =\nabla^2(\nabla^2 \psi) = 0.
+\end{equation}
+
+To verify the consistency of the formulation, we derive the polar-Cartesian velocity transformation starting from the fundamental definition of the velocity field in terms of the stream function $\psi$ given by \eqref{eq:stream}
+The Cartesian partial derivatives are related to the polar coordinates $r$ and $\theta$ via the chain rule. Given the standard transformations $x = r \cos \theta$ and $y = r \sin \theta$, the spatial derivatives are expressed as:
+\begin{align}
+    \partial_x \psi &= \cos \theta \partial_r \psi - \frac{\sin \theta}{r} \partial_\theta \psi, \\
+    \partial_y \psi &= \sin \theta \partial_r \psi + \frac{\cos \theta}{r} \partial_\theta \psi.
+\end{align}
+Substituting these expressions directly into the Cartesian velocity vector yields:
+\begin{equation}
+    v = \begin{bmatrix} 
+        \sin \theta \partial_r \psi + \frac{\cos \theta}{r} \partial_\theta \psi \\ 
+        -\left( \cos \theta \partial_r \psi - \frac{\sin \theta}{r} \partial_\theta \psi \right) 
+    \end{bmatrix}.
+\end{equation}
+By rearranging the terms to group the radial and angular components, we obtain:
+\begin{equation}
+    v = \begin{bmatrix} 
+        \frac{\cos \theta}{r} \partial_\theta \psi + \sin \theta \partial_r \psi \\ 
+        \frac{\sin \theta}{r} \partial_\theta \psi - \cos \theta \partial_r \psi 
+    \end{bmatrix}.
+\end{equation}
+This system can be factored into a matrix-vector product, identifying the standard 2D rotation matrix which transforms the internal polar velocity components into the Cartesian frame:
+\begin{equation}
+    v = \begin{bmatrix} \cos \theta & -\sin \theta \\ \sin \theta & \cos \theta \end{bmatrix} \begin{bmatrix} \frac{1}{r} \partial_\theta \psi \\ - \partial_r \psi \end{bmatrix}.
+\end{equation}
+
+This confirms that the Cartesian velocity field is mathematically equivalent to rotating the polar velocity components $v_r = \frac{1}{r} \partial_\theta \psi$ and $v_\theta = -\partial_r \psi$ into the $(x, y)$ coordinate system. This confirms that $v_x = \partial_y \psi$ and $v_y = -\partial_x \psi$, a relationship that is easily implemented in FreeFEM++, as shown in Listing \ref{lst:batchelor_cornerflow}.
+
+\begin{ff}[label=lst:batchelor_cornerflow]{Velocity Components derived from the Stream Function}
+Sh vvx = dy(psi);
+Sh vvy = -dx(psi);
+\end{ff}
+
+For a general wedge opening angle $\alpha$, the domain is bounded by $0 \le \theta \le \alpha$. The kinematic boundary conditions are prescribed based on the geodynamic configuration:
+\begin{itemize}
+    \item \emph{Lower wall ($\theta = 0$):} The subducting slab moves at a constant speed, $v_r = \mathrm{U}$ and $v_\theta = 0$.
+    \item \emph{Upper wall ($\theta = \alpha$):} The overriding plate is rigid and stationary, $v_r = 0, v_\theta = 0$.
+\end{itemize}
+
+Equivalently, we can define the boundary $\Gamma := \partial \Omega = \Gamma_1 \cup \Gamma_2 \cup \Gamma_3 \cup \Gamma_4$ with the Dirichlet data:
+\begin{equation}
+    u = g := \begin{cases}
+        (\mathrm{U}, 0)_{r, \theta} & \text{on } \Gamma_1 \\
+        (\partial_y \psi, -\partial_x \psi) & \text{on } \Gamma_2 \cup \Gamma_3 \\
+        0 & \text{on } \Gamma_4
+    \end{cases},
+\end{equation}
+where $\psi$ is the exact stream function in Cartesian coordinates. Because these conditions specify a uniform radial velocity along the boundaries, the velocity field must be independent of the radial distance $r$. To satisfy this while preserving the correct dimensionality, we assume a separable stream function:
+\begin{equation}
+    \psi(r,\theta) = r f(\theta).
+\end{equation}
+
+Substituting this ansatz into the biharmonic equation $\nabla^4 \psi = 0$ reduces the PDE to an ordinary differential equation for $f(\theta)$:
+\begin{equation}
+    (\mathrm{D}^2 + 1)^2 f = 0, \quad \text{where } \mathrm{D} := \frac{\mathrm{d}}{\mathrm{d}\theta}.
+\end{equation}
+The general solution for $f(\theta)$ is:
+\begin{equation} \label{eq:general_sol}
+    f(\theta) = A\cos\theta + B\sin\theta + C\theta\cos\theta + D\theta\sin\theta.
+\end{equation}
+with the corresponding polar velocity components:
+\begin{equation}
+    v_r = \frac{1}{r}\partial_\theta \psi = f'(\theta), \qquad v_\theta = -\partial_r \psi = -f(\theta).
+\end{equation}
+
+To determine the integration constants, we apply the boundary constraints. At the \emph{lower wall ($\theta = 0$)}, the no-penetration condition requires $f(0) = 0$ and the slab velocity requires $f'(0) = \mathrm{U}$. Evaluating Eq. \ref{eq:general_sol} at zero immediately yields $A = 0$, and the derivative condition implies $B + C = \mathrm{U}$, or $B = \mathrm{U} - C$. Next, we apply the constraints at the \emph{upper wall ($\theta = \alpha$)}. The stationary condition requires $f(\alpha) = 0$ and $f'(\alpha) = 0$. Substituting $A=0$ and $B = \mathrm{U} - C$ into these conditions and isolating the knowns produces the following linear system for $C$ and $D$:
+\begin{equation}
+    \begin{bmatrix}
+        \alpha\cos\alpha - \sin\alpha & \alpha\sin\alpha \\
+        -\alpha\sin\alpha & \sin\alpha + \alpha\cos\alpha
+    \end{bmatrix}
+    \begin{bmatrix}
+        C \\
+        D
+    \end{bmatrix}
+    = 
+    \begin{bmatrix}
+        -\mathrm{U}\sin\alpha \\
+        -\mathrm{U}\cos\alpha
+    \end{bmatrix}.
+\end{equation}
+
+Solving this system via Cramer's rule, using the determinant $\Delta = \alpha^2 - \sin^2\alpha$, yields the constants:
+\begin{equation}
+    C = -\frac{\mathrm{U}\sin^2\alpha}{\alpha^2 - \sin^2\alpha}, \quad 
+    D = \frac{\mathrm{U}(\sin\alpha\cos\alpha - \alpha)}{\alpha^2 - \sin^2\alpha}, \quad 
+    B = \frac{\mathrm{U}\alpha^2}{\alpha^2 - \sin^2\alpha}.
+\end{equation}
+Reassembling $\psi(r,\theta) = r(B\sin\theta + C\theta\cos\theta + D\theta\sin\theta)$ and factoring using trigonometric identities, we arrive at the exact analytical solution:
+\begin{equation}
+\psi(r,\theta) = \frac{r\mathrm{U}}{\alpha^2-\sin^2 \alpha} \left[ \alpha(\alpha - \theta)\sin\theta - \theta\sin\alpha\sin(\alpha - \theta) \right].
+ \label{eq:batchsolution}
+\end{equation}
+For the specific case of a right-angle wedge, substituting $\alpha = \pi/2$ reduces the stream function to the classic solution derived by Batchelor (1967):
+\begin{equation}
+    \psi(r,\theta) = \frac{r\mathrm{U}}{\frac{\pi^2}{4}-1} \left[ \frac{\pi}{2}\left(\frac{\pi}{2} - \theta\right)\sin\theta - \theta\cos\theta \right]. \label{eq:batchright}
+\end{equation}
+
+% TODO: Write remark here on regularity (smoothness) of solution when $\alpha<\pi/4$. Start with taking limit as alpha goes to 0. Last sentence ay in terms of application sa subduction zone.
+
+% \subsubsection*{Solution Regularity and the Corner Singularity}
+
+% To evaluate the regularity of the solution for increasingly narrow geometries, we first consider the limit as the wedge angle goes to zero ($\alpha \to 0$). Let the denominator of the stream function be denoted by $\Delta(\alpha) = \alpha^2 - \sin^2\alpha$. We can determine the asymptotic behavior of this denominator by utilizing the standard trigonometric half-angle identity, $\sin^2\alpha = \frac{1 - \cos(2\alpha)}{2}$, alongside the Maclaurin series for the cosine function, $\cos(x) = \sum_{n=0}^{\infty} \frac{(-1)^n}{(2n)!} x^{2n}$. Applying this expansion yields:$$    \sin^2\alpha = \frac{1 - \big(\sum_{n=0}^{\infty} \frac{(-1)^n}{(2n)!} (2 \alpha)^{2n}\big)}{2} = \sum_{n=1}^{\infty} \frac{(-1)^{n+1}}{(2n)!} 2^{2n - 1} \alpha^{2n} \approx \alpha^2 - \frac{\alpha^4}{3}.$$Consequently, by substituting this series back into the full denominator function, we obtain:$$    \Delta(\alpha) = \alpha^2 - \sum_{n=1}^{\infty} \frac{(-1)^{n+1}}{(2n)!} 2^{2n - 1} \alpha^{2n} = \sum_{n=2}^{\infty} \frac{(-1)^{n+1}}{(2n)!} 2^{2n - 1} \alpha^{2n}.$$To definitively prove the scaling behavior, we evaluate the limit of the ratio as $\alpha \to 0$:$$    \lim_{\alpha \to 0} \frac{\Delta(\alpha)}{\alpha^4} = \lim_{\alpha \to 0} \frac{\frac{\alpha^4}{3} + \sum_{n=3}^{\infty} \frac{(-1)^{n+1}}{(2n)!} 2^{2n - 1} \alpha^{2n}}{\alpha^4} = \frac{1}{3}.$$Thus, as the wedge angle diminishes, the denominator scales precisely as $\alpha^4/3$. Next, we evaluate the lubrication limit of the stream function itself. As the wedge angle vanishes, the domain collapses. To handle this, we map the angular coordinate $0 \le \theta \le \alpha$ to a normalized variable $\lambda = \theta/\alpha$, where $\lambda \in [0, 1]$. The numerator of the stream function then becomes:$$    N(\alpha) = \alpha(\alpha - \lambda\alpha)\sin(\lambda\alpha) - (\lambda\alpha)\sin\alpha\sin(\alpha - \lambda\alpha).$$Factoring out the constants yields:$$    N(\alpha) = \alpha^2(1 - \lambda)\sin(\lambda\alpha) - \lambda\alpha\sin\alpha\sin(\alpha(1 - \lambda)).$$To capture the leading-order non-zero term, we apply the Maclaurin series expansion $\sin(x) = x - \frac{x^3}{6} + \mathcal{O}(x^5)$ to each trigonometric term. Expanding the first term of $N(\alpha)$ up to the fifth order gives:$$    \alpha^2(1 - \lambda) \left( \lambda\alpha - \frac{\lambda^3\alpha^3}{6} \right) = \lambda(1 - \lambda)\alpha^3 - \frac{\lambda^3(1 - \lambda)}{6}\alpha^5 + \mathcal{O}(\alpha^7).$$For the second term, we multiply the expansions of the two sines:$$    \sin\alpha\sin(\alpha(1 - \lambda)) = \left( \alpha - \frac{\alpha^3}{6} \right) \left( \alpha(1 - \lambda) - \frac{\alpha^3(1 - \lambda)^3}{6} \right).$$Expanding this product and dropping terms of order 6 and higher yields:$$    \alpha^2(1 - \lambda) - \frac{\alpha^4}{6}(1 - \lambda)^3 - \frac{\alpha^4}{6}(1 - \lambda) + \mathcal{O}(\alpha^6).$$Multiplying by the leading $\lambda\alpha$ coefficient gives the expanded second term:$$    \lambda(1 - \lambda)\alpha^3 - \frac{\lambda(1 - \lambda)^3}{6}\alpha^5 - \frac{\lambda(1 - \lambda)}{6}\alpha^5 + \mathcal{O}(\alpha^7).$$Subtracting this second term from the first reveals that the $\mathcal{O}(\alpha^3)$ components perfectly cancel out, completely removing the cubic singularity:$$    N(\alpha) = \left[ -\frac{\lambda^3(1 - \lambda)}{6} + \frac{\lambda(1 - \lambda)^3}{6} + \frac{\lambda(1 - \lambda)}{6} \right] \alpha^5 + \mathcal{O}(\alpha^7).$$By factoring out $\frac{\lambda(1 - \lambda)}{6} \alpha^5$, the bracketed expression simplifies to $-\lambda^2 + (1 - \lambda)^2 + 1 = 2(1 - \lambda)$. Thus, the numerator reduces elegantly to:$$    N(\alpha) \approx \frac{2\lambda(1 - \lambda)^2}{6} \alpha^5 = \frac{\lambda(1 - \lambda)^2}{3} \alpha^5.$$Assembling the full stream function with the scaling constant $r\mathrm{U}$ and our previously derived denominator limit $\Delta(\alpha) \approx \alpha^4/3$, we obtain the leading-order asymptotic expansion:$$    \psi(r, \lambda) = r\mathrm{U} \frac{\frac{\lambda(1 - \lambda)^2}{3} \alpha^5}{\frac{\alpha^4}{3}} = r\mathrm{U} \lambda(1 - \lambda)^2 \alpha.$$Taking the direct limit as $\alpha \to 0$, it is clear that the stream function converges identically to zero ($\lim_{\alpha \to 0} \psi = 0$). 
+
+ {
+% \subsubsection*{Solution Regularity}
+To evaluate the regularity of the solution for increasingly narrow geometries ($\alpha \to 0$), we map the collapsing fluid domain $0 \le \theta \le \alpha$ to a normalized coordinate $\lambda = \theta/\alpha$, where $\lambda \in [0, 1]$. This allows us to track the behavior across the channel regardless of the closing angle. The stream function can then be written as $\psi(r, \lambda) = r\mathrm{U} \frac{N(\alpha)}{D(\alpha)}$, where the denominator is $D(\alpha) = \alpha^2 - \sin^2\alpha$ and the numerator is $N(\alpha) = \alpha^2(1 - \lambda)\sin(\lambda\alpha) - \lambda\alpha\sin\alpha\sin(\alpha(1 - \lambda))$. Because direct substitution of $\alpha = 0$ yields an indeterminate form of $0/0$, we evaluate the limit using L'Hôpital's rule. We must differentiate the denominator with respect to $\alpha$ until it no longer vanishes at zero whih occurs on the 4th order: $D^{(4)}(\alpha) = 8\cos(2\alpha).$ Evaluating this fourth derivative at $\alpha = 0$ yields $D^{(4)}(0) = 8$. Consequently, to satisfy L'Hôpital's rule, we must evaluate the fourth derivative of the numerator, $N^{(4)}(0)$. Because the sine function is strictly odd ($\sin(-x) = -\sin(x)$), the negative signs factor out perfectly, reducing the expression to $N(-\alpha) = -N(\alpha)$, which establishes that the numerator is an odd function. By the chain rule, differentiating an odd function $f(-x) = -f(x)$ yields $-f'(-x) = -f'(x)$, implying that the first derivative is an even function ($f'(-x) = f'(x)$). Differentiating a second time yields $-f''(-x) = f''(x)$, or $f''(-x) = -f''(x)$, which demonstrates that the second derivative is odd. Extending this alternating pattern via successive differentiation establishes that any even-ordered derivative of an odd function remains an odd function; thus, the fourth derivative $N^{(4)}(\alpha)$ is strictly odd. For any general odd function $g$, evaluating it at the origin yields $g(0) = g(-0) = -g(0)$, which algebraically mandates that $2g(0) = 0$, and consequently $g(0) = 0$. It immediately follows that $N^{(4)}(0) = 0$. Applying L'Hôpital's rule four times to the stream function yields:$$    \lim_{\alpha \to 0} \psi(r, \lambda) = r\mathrm{U} \frac{N^{(4)}(0)}{D^{(4)}(0)} = r\mathrm{U} \frac{0}{8} = 0.$$Thus, as the wedge angle diminishes, the stream function converges to zero.}
+
+ {
+Despite the stream function magnitude vanishing as the wedge closes, the internal velocity field remains non-trivial and physically consistent. By applying the chain rule $\partial_\theta = \frac{1}{\alpha}\partial_\lambda$, the radial velocity $v_r = \frac{1}{r}\partial_\theta \psi$ limits to:$$    v_r = \frac{1}{r\alpha} \partial_\lambda \left( r\mathrm{U} \lambda(1 - \lambda)^2 \alpha \right) = \mathrm{U}(1 - 4\lambda + 3\lambda^2).$$This reveals that as the corner becomes infinitely sharp, the fluid velocities decouple from the wedge angle $\alpha$ and transition exactly into the finite, well-defined parabolic flow profile. This leads to lubrication theory for a thin fluid film by Batchelor (1967)~\cite{batchelor2000introduction}, which is beyond the scope of this thesis.}
+
+ {
+% \textbf{Remark:} 
+Although the analytical framework robustly handles the limit as $\alpha \to 0$, demonstrating that the macroscopic volumetric flow rate vanishes ($\psi \to 0$) while preserving a localized shear profile, it is important to emphasize that a mantle wedge angle approaching absolute zero is physically unrealistic. In active subduction systems, the dip angle of the descending slab typically ranges from $15^\circ$ to over $60^\circ$ \cite{WilsonVanKeken2023II}, maintaining a finite wedge cavity capable of sustaining large-scale, shear-driven mantle circulation. Even in extreme end-member cases such as ``flat-slab'' subduction, where the geometric angle becomes exceptionally shallow, the system ceases to function as a bulk fluid wedge. Instead, the interface transitions into a thin subduction channel governed by highly localized shear. In such ultra-narrow geometric regimes, the underlying assumption of an isoviscous, linear Newtonian fluid breaks down; the physical flow is heavily dominated by non-linear rheologies, plastic yielding, and complex thermal-mechanical coupling. Therefore, the $\alpha \to 0$ limit should be interpreted strictly as a mathematical boundary case that verifies the asymptotic consistency of the analytical stream function, rather than a direct representation of physical mantle-wedge geodynamics.
+}
+
+
+\section{Derivation of the Mixed Weak Form}
+
+We consider the spatial domain $\Omega \subset \mathbb{R}^n$. Recall the Sobolev Space $H^1 (\Omega)$ from \eqref{H1}. For our mixed Stokes formulation, we define the following funtion spaces:
+\begin{itemize}
+    \item \emph{Velocity Space:} We define $V := {(H^1_0 (\Omega))^n}$ where
+    \[
+        H^1_0(\Omega) = \{u \in H^1 (\Omega) : u  = 0 \text{ on } \partial \Omega \}.
+    \]
+    
+    \item \emph{Pressure Space:} We consider $L^2_0(\Omega)$, representing square-integrable functions with a zero mean over the domain to guarantee pressure uniqueness, i.e.
+    \begin{equation*}
+         L^2_0(\Omega):= \left\{ q \in L^2(\Omega) : \displaystyle\int_\Omega q  = 0 \right\}.
+    \end{equation*}
+\end{itemize}
+
+The strong form of the incompressible Stokes momentum equation, assuming unit viscosity, is given by:
+\begin{equation}
+    -\nabla \cdot \varepsilon(u) + \nabla p = 0.
+\end{equation}
+To develop the weak form, we multiply by a smooth vector test function $ v$ and integrate over $\Omega$:
+\begin{equation}
+    \int_\Omega \left[ -\nabla \cdot \varepsilon(u) \right] \cdot  v \,   + \int_\Omega \nabla p \cdot  v \,   = 0
+\end{equation}
+Applying integration by parts and the divergence theorem, we shift the spatial derivatives onto the test function:
+\begin{equation}
+    \int_\Omega \varepsilon(u) : \nabla v 
+    - \underbrace{\int_{\partial \Omega} v \cdot \left(\varepsilon(u) \hat{n}\right)}_{=0}
+    - \int_\Omega p (\nabla \cdot v) 
+    + \underbrace{\int_{\partial \Omega} p(v \cdot \hat{n})}_{=0} = 0.
+\end{equation}
+
+In this formulation, we assume the boundary integral vanishes, with our choice of test function ($ v = 0$ on $\partial \Omega$). Furthermore, because $\varepsilon(u)$ is a symmetric tensor, its contraction with the gradient $\nabla  v$ is mathematically equivalent to its contraction with the symmetric part of that gradient, $\varepsilon( v)$. This is due to the fact that the double-dot product of a symmetric tensor and an antisymmetric tensor is identically zero, and hence $\varepsilon(u): \nabla v = \varepsilon(u):\varepsilon(v)$. Thus, the momentum equation simplifies to:
+\begin{equation}
+    \int_\Omega \varepsilon(u) : \varepsilon( v) \,   - \int_\Omega p (\nabla \cdot  v) \,   = 0.
+\end{equation}
+
+To close the mixed system, we enforce the incompressibility constraint $\nabla \cdot u = 0$. Multiplying by a scalar pressure test function $q$ and integrating over the domain, we obtain:
+\begin{equation}
+    \int_\Omega q (\nabla \cdot u) \,   = 0.
+\end{equation}
+
+In the presence of non-homogeneous Dirichlet boundary conditions on the boundaries $\Gamma$, the true velocity solution $u$ must belong to the affine trial space defined by:
+\begin{equation}
+    X = \left\{ v \in [H^1(\Omega)]^n : v = g \text{ on } \Gamma  \right\},
+\end{equation}
+where $g \neq 0$ represents the prescribed boundary velocities (such as the tangential subduction speed on the slab surface).
+
+For the Batchelor's model, we find $(u, p) \in X \times Q$ such that for all $(v, q) \in V \times Q$:
+\begin{equation*}
+     \begin{cases}
+            \begin{aligned}
+                a(u, v) \; +\; &b(v, p) &&= 0, \\
+        &b(u,q) &&= 0,
+            \end{aligned}
+        \end{cases}
+\end{equation*} 
+where the continuous bilinear forms are defined as:
+\begin{align*}
+    a(u, v) = \int_\Omega  \varepsilon(u) : \varepsilon(v),  
+    \quad\text{and}\quad
+    b(v, p) = -\int_\Omega p (\nabla \cdot v). 
+\end{align*}
+
+%  {In the presence of non-homogeneous Dirichlet boundary conditions on the boundaries $\Gamma$, the true velocity solution $u$ must belong to the affine trial space defined by:
+% \begin{equation}
+%     X = \left\{ v \in [H^1(\Omega)]^2 : v|_{\Gamma} = g \right\}
+% \end{equation}
+% where $g \neq 0$ represents the prescribed boundary velocities (such as the tangential subduction speed on the slab surface). Crucially, $X$ is not a closed linear vector subspace because it lacks the zero element ($0 \notin X$). Because the classical Galerkin finite element approximation requires the trial space and the test space to be identical linear spaces to ensure well-posedness via the Lax-Milgram theorem, a direct implementation is mathematically invalid \cite{brenner2008mathematical} \cite{quarteroni2010numerical}.}
+
+%  {To restore the symmetric vector space structure required by the Galerkin framework, we apply a boundary homogenization procedure known as the \textit{lifting technique} \cite{ern2013theory}. We invoke the property of the trace operator $\gamma_0$, which guarantees the existence of a continuous lifting function (or extension) $\widetilde{u} \in [H^1(\Omega)]^2$ such that $\gamma_0(\widetilde{u}) = g$. We then decompose the target velocity field $u$ into a homogeneous component $w$ and the fixed lifting extension.}  {To ensure strict well-posedness and avoid an overdetermined system for the exact analytical velocity match $\widetilde{u}$, an artificial pressure field $\widetilde{p} \in Q$ is structurally incorporated into the continuous system. This modifies the framework to satisfy the variational coupling relation $a(\widetilde{u}, v) + b(v, \widetilde{p}) = 0$ for all $v \in V$, instead of enforcing $a(\widetilde{u}, v) = 0$. While this consistency revision preserves the discrete finite element computational layouts seamlessly without breaking down the existing program structure, it guarantees rigorous variational matching and mathematical validation across all components of the solution space.}
+
+
+
+
+% Note that the test space and trial space are not equal. Hence, the Galerkin FEM is not applicable. 
+
+ { Crucially, $X$ is not a closed linear vector subspace because it lacks the zero element ($0 \notin X$). Because the classical Galerkin finite element approximation requires the trial space and the test space to be identical linear spaces to ensure well-posedness via the Lax-Milgram theorem, a direct implementation is mathematically invalid \cite{brenner2008mathematical} \cite{quarteroni2010numerical}.}
+
+ {
+To restore the symmetric vector space structure required by the Galerkin framework, we apply a so-called \textit{lifting technique}~\cite{ern2004theory} where we invoke the property of the affine space $X$
+ which guarantees the existence of a continuous lifting function $\widetilde{u}\in X$ such that $\widetilde{u} = g$ on $\Gamma$. We then decompose the target velocity field $u$ into a homogeneous component $w$ and the fixed lifting extension:
+\begin{equation}
+    u = w + \widetilde{u}.
+\end{equation}
+By substitution, the new unknown function $w$ satisfies $w= 0$ on $\Gamma$, thereby shifting the solution domain into the standard homogeneous Sobolev subspace $V$, i.e., $w\in V$.}
+% To resolve this, we apply a ``lifting" technique by defining a new variable 
+% $$w := u - \widetilde{u}$$
+In addition, we construct the lifting function $\widetilde{u}$ such that 
+$\nabla \cdot \widetilde{u} = 0\text{ in } \Omega.$ With this construction and substituting $ u =w + \widetilde{u}$ into the bilinear form of our variational formulation, $a(u,v)$, the linearity of the operator allows us to isolate the lifting function and shift it to the right-hand side of the equation.
+
+The mixed formulation now reads: Find $(w, p) \in V \times Q$ such that
+\begin{equation*}
+     \begin{cases}
+            \begin{aligned}
+                a(w, v) \; +\; &b(v, p) &&= -a(\widetilde{u}, v), \\
+        &b(w,q) &&= 0,
+            \end{aligned}
+        \end{cases}
+\end{equation*}
+for all $(v, q) \in V \times Q$.
+
+
+ {
+This formulation represents the critical mathematical bridge required before discretization: both the trial unknown $w$ and the test functions $v$ now belong to the identical linear Hilbert space $V$. In the practical implementation within FreeFEM++, this lifting is handled implicitly during the assembly of the global stiffness matrix by modifying the linear system's right-hand side load vector at the boundary degrees of freedom, guaranteeing a stable and unique using the \texttt{on()} function  \cite{quarteroni2010numerical}.}
+
+ 
+

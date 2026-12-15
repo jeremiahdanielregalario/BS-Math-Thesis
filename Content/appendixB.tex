@@ -1,0 +1,29 @@
+\chapter[Figures]{Additional Figures}
+
+\captionsetup[figure]{list=no}
+To establish the geophysical context for our realistic boundary constraints, Figure \ref{fig:usgs_global} displays the global subduction zone geometries derived from the United States Geological Survey (USGS) Slab2 model. This dataset maps the three-dimensional structures of subducting slabs worldwide, categorized by depth. We utilized this empirical data to extract an accurate, non-linear boundary profile for our numerical solver.
+
+\begin{figure}[hbt!]
+    \centering
+    \includegraphics[width=0.95\textwidth]{Figures/global.png}
+    \caption{Global map of subduction zone geometries colored by depth (in km), derived from the USGS Slab2 comprehensive model. This dataset provides the empirical boundary constraints used to formulate the realistic 2D mantle wedge cross-section. Modified from \cite{HayesEtAl2018}.}
+    \label{fig:usgs_global}
+\end{figure}
+
+
+
+\begin{figure}[hbt!]
+    \centering
+    % Ensure the image file is in the same directory or provide the correct path
+    \includegraphics[width=1.0\textwidth]{Figures/phslab1.png}
+    \caption{Supplementary numerical simulation of mantle flow driven by a realistic 2D cross-section of the Philippine Sea Plate. The subducting boundary geometry was modeled using USGS slab data. The color map indicates the spatial distribution of velocity magnitude, highlighting concentrated flow and streamline deformation along the natural, irregular plate interface.}
+    \label{fig:ph_slab_appendix}
+\end{figure}
+
+
+\begin{figure}[htbp]
+    \centering
+\includegraphics[width=\textwidth]{Figures/Screenshot 2026-04-20 113638.png}
+    \caption{{Three-dimensional geometric reconstruction and computational mesh of the Philippine Sea Plate subduction zone slab.} The model geometry is derived from USGS Slab2 dataset, illustrating the natural, non-linear topography of the descending slab interface relative to the overriding crust. A particular smaller region of the slab has been selected for computational purposes.}
+    \label{fig:manila_trench_mesh}
+\end{figure}

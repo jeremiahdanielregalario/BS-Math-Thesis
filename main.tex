@@ -1,0 +1,249 @@
+%%%%%%%%%%%%%%%%%%%%%
+%  Institute of Mathematics                       
+%  UP Diliman                                            
+%  B.S. Thesis Template  
+%  Edited by: MJC Loquias (25.10.2021)
+%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[a4paper,12pt]{report}
+\usepackage{epsfig}
+\usepackage{upmathBS1ADV}
+\usepackage{amssymb,graphicx,amsmath,amsthm,multicol}
+\usepackage{hyperref}
+\usepackage[hmargin={1.5in,1in},vmargin=1in]{geometry}%,includehead,includefoot]{geometry}
+\usepackage{minted}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{cancel}
+\usepackage{cancel}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{caption}
+
+
+% --- Define colors ---
+\definecolor{lightgray}{gray}{0.95}
+\definecolor{linegray}{gray}{0.85}
+
+
+% --- Define Freefem++ syntax ---
+\usepackage{listings}
+
+\lstdefinelanguage{FreeFem++}{
+  morekeywords={
+    adaptmesh, Cmatrix, R3, bool, border, break, buildmesh, catch, cin, complex,
+    continue, cout, element, else, end, fespace, for, func, if, ifstream, include,
+    int, intalledge, load, macro, matrix, mesh, movemesh, ofstream, plot, problem,
+    real, return, savemesh, solve, string, try, throw, vertex, varf, while,
+    int1d, int2d, on, square, dx, dy, convect, jump, mean, wait, ps, solver, CG,
+    LU, UMFPACK, factorize, init, endl, x, y, z, pi, i, sin, cos, tan, atan, asin,
+    acos, cotan, sinh, cosh, tanh, cotanh, exp, log, log10, sqrt, abs, max, min
+  },
+  sensitive=true,
+  morecomment=[l]{//},        % line comments
+  morecomment=[s]{(*}{*)},   % block comments
+  morestring=[b]",           % "double-quoted" strings
+  morestring=[b]'            % 'single-quoted' strings
+}
+
+
+% --- Define code listing style ---
+\lstset{
+  language=FreeFem++,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{blue},
+  commentstyle=\color{red},
+  stringstyle=\color{red},
+  frame=none,
+  breaklines=true,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  xleftmargin=2em,
+  showstringspaces=false
+}
+
+\makeatletter
+\newcommand{\ext@ffcodes}{ffcodes}
+\makeatother
+
+
+% --- Customize listing code box (WITH CAPTION AND LABEL) ---
+\tcbuselibrary{listings}
+\newtcblisting[auto counter, number within=chapter, list inside=ffcodes]{ff}[2][]{ % <--- MOVED HERE!
+  listing only,
+  listing engine=listings,
+  colback=white,
+  colframe=gray,
+  boxrule=0.5pt,
+  breakable,
+  sharp corners,
+  top=0pt, bottom=0pt, left=0pt, right=0pt,
+  enhanced,
+  overlay={
+    \node[anchor=north east, fill=gray!20, rounded corners=2pt,
+          font=\ttfamily\scriptsize, text=black,
+          inner xsep=4pt, inner ysep=1pt] at (frame.north east) {FreeFem++};
+  },
+  listing options={numbers=left, numberstyle=\tiny\color{gray}, breaklines=true},
+  title={Listing \thetcbcounter: #2}, % Displays title on the box
+  list entry={\protect\numberline{\thetcbcounter}#2}, % <--- FORMATS THE LIST ENTRY
+  #1 % For labels (e.g., label={code:mycode})
+}
+
+\newtcblisting{fff}{
+  listing only,
+  listing engine=listings,
+  colback=white,
+  colframe=linegray,
+  boxrule=0.5pt,
+  breakable,
+  sharp corners,
+  top=0pt, bottom=0pt, left=0pt, right=0pt,
+  enhanced,
+  overlay={
+    \node[anchor=north east, fill=gray!20, rounded corners=2pt,
+          font=\ttfamily\scriptsize, text=black,
+          inner xsep=4pt, inner ysep=1pt] at (frame.north east) {FreeFem++};
+  },
+  listing options={numbers=left, numberstyle=\tiny\color{gray}, breaklines=true}
+}
+
+
+% --- Customize listing code box for APPENDIX (DOES NOT ADD TO LIST) ---
+\newtcblisting[use counter from=ff]{ffapp}[2][]{ 
+  listing only,
+  listing engine=listings,
+  colback=white,
+  colframe=gray,
+  boxrule=0.5pt,
+  breakable,
+  sharp corners,
+  top=0pt, bottom=0pt, left=0pt, right=0pt,
+  enhanced,
+  overlay={
+    \node[anchor=north east, fill=gray!20, rounded corners=2pt,
+          font=\ttfamily\scriptsize, text=black,
+          inner xsep=4pt, inner ysep=1pt] at (frame.north east) {FreeFem++};
+  },
+  listing options={numbers=left, numberstyle=\tiny\color{gray}, breaklines=true},
+  title={Listing \thetcbcounter: #2}, % Displays title on the box
+  % Notice: list inside and list entry are REMOVED here!
+  #1 % For labels
+}
+
+
+
+% for definitions, theorems, lemma, corollary and propositions
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[chapter]
+\newtheorem*{example}{Example}
+\DeclareMathOperator{\supp}{supp}
+
+\tolerance=1
+\emergencystretch=\maxdimen
+\hyphenpenalty=10000
+\hbadness=10000
+
+
+\begin{document}
+
+\title{Finite Element Approximation of Batchelor's Cornerflow Model for Mantle-Wedge Dynamics in Subduction Zones}
+
+\authorfirst{Jeremiah Daniel A.}
+\authorlast{Regalario}
+%\authorext{Jr.} \authorexttrue %comment this if there is no extension
+
+\submitdate{11 June 2026} %date of submission to the College (cover)
+
+\adviser{Rhudaina Z.~Mohammad}
+\degadvise{Ph.D.}
+ 
+\examiner{Gervy Marie M.~Angeles}
+\degexam{Dr.rer.nat.}
+
+\chairman{Jose Ernie C.~Lope} %institute director
+\degchair{Ph.D.}
+
+\thesisclassification{F}
+\classnote{This thesis is available to the public.} 
+% F - a regular work, i.e., it has no patentable invention or creation, the author does not wish for personal publication, there is no confidential information
+% C - confidential information of a third-party is embedded
+% P - author wishes to publish the work personally
+% I - has patentable or registrable invention or creation
+
+%For I, C or P use the classnote: This thesis is not available to the public. Please ask the library for assistance.
+% For F use the classnote: This thesis is available to the public.
+
+
+\abs{
+Mantle-wedge flow in subduction zones governs the kinematic structures of convergent plate boundaries. Due to the complex rheology of the Earth's mantle, mathematical modeling of this phenomenon involves solving the Stokes equations for creeping, highly viscous, and incompressible fluids. In this paper, we present a numerical approach to approximate mantle-wedge flow using the Finite Element Method (FEM). By defining the descending slab motion as a kinematic boundary constraint and temporarily neglecting thermal buoyancy under an isoviscous rheology, we simplify the system to a classic linear Stokes flow. We compute the exact analytical solution for this idealized scenario, known as Batchelor's cornerflow model. Comparisons between our computed numerical flow fields and Batchelor's analytical solutions demonstrate high accuracy and numerical stability across all considered geometries. Analysis of the varied angles reveals that narrower wedges severely compress the return flow, generating intense dynamic pressure gradients near the trench. Geologically, this correlates with high-friction, shallow-dipping subduction zones. As the wedge angle increases to right and obtuse configurations, the flow field broadens and pressure gradients dissipate, mimicking the uninhibited mantle-wedge circulation required to drive back-arc spreading centers. Building upon these fundamental insights, we extend our numerical framework to incorporate geologically realistic boundaries. We adapt the validated solver to simulate localized flow constrained by 2D empirical cross-sections and ultimately construct a fully three-dimensional volumetric model of the Philippine subduction zone using the USGS Slab2 dataset. These extensions demonstrate the solver’s robustness in resolving the complex spatial kinematics, flow perturbations, and localized shear zones induced by the natural, curvilinear topography of the Philippine Sea Plate. 
+% Mantle-wedge flow in subduction zones is mathematically governed by the Stokes equations for creeping, highly viscous, and incompressible fluids ($\nabla \cdot u = 0$). In this study, we present a numerical approach to approximate this flow utilizing the Finite Element Method (FEM). By defining the descending slab motion as a kinematic boundary constraint ($u = \mathrm{U}$) under an isothermal, isoviscous assumption ($2\eta = 1, f = 0$), we simplify the system to a steady-state linear Stokes problem: $-\nabla \cdot (2\eta \varepsilon(u)) + \nabla p = 0$. We rigorously verify our numerical framework against Batchelor's exact analytical stream function solutions, $\psi(r, \theta)$, across acute, right, and obtuse 2D wedge geometries. Comparisons using $L^2$-error norms demonstrate high accuracy and numerical stability. Analysis of these idealized boundaries reveals that narrow wedges severely compress return flow and amplify dynamic pressure gradients ($\nabla p$), whereas obtuse configurations promote broad, uninhibited circulation. Building upon this verified baseline, we extend our framework to incorporate geologically realistic, non-linear boundaries. We first adapt the solver for 2D empirical cross-sections, and subsequently advance to a fully three-dimensional computational domain ($\Omega \subset \mathbb{R}^3$) of the Philippine subduction zone. Utilizing the USGS Slab2 dataset, we construct a 3D unstructured tetrahedral volumetric mesh with distinct physical boundary groups, then enforcing Dirichlet constraints on the kinematically driven slab and stationary overriding plate, while applying Neumann constraints for open fluid inflow/outflow regimes. Solving the 3D Stokes equations within this complex volumetric space successfully reproduces the classical mantle corner flow circulation. These extensions demonstrate the solver's robustness in resolving the complex spatial kinematics, 3D velocity vector fields ($u(x,y,z)$), and localized flow perturbations induced by the natural, curvilinear topography of the Philippine Sea Plate.
+}
+
+\acknowledge{This thesis is dedicated to the individuals and institutions who directly and indirectly gave their guidance, wisdom, and unwavering support for the completion of this work.
+\\ \\
+First and foremost, to the Lord God Almighty, for His endless grace, strength, and provision throughout this journey.
+\\ \\
+To my thesis adviser, Dr. Rhudaina Z. Mohammad, for her invaluable guidance, patience, and the vast knowledge she generously shared. My deepest gratitude to her for opening my eyes to the beauty of scientific computing during her Numerical Analysis classes, which profoundly inspired the direction of this work.
+\\ \\
+To my highly supportive program adviser, Dr. Rolando Perez III, for expanding my mind to the elegance of complex analysis. To Dr. Rheadel Fulgencio, for revealing the beauty of real analysis and Lebesgue measure theory, which served as the fundamental theoretical backbone of this thesis. To my Math 108 professor, Dr. Joseph Ray Clarence Damasco, for establishing my solid foundations in abstract mathematics. To Dr. Manuel Joseph Loquias, for illuminating the beauty of abstract algebra (Galois Theory), combinatorics, and graph theory, and for his crucial role in preparing us for undergraduate thesis writing and presentation. 
+\\ \\
+This research would not have been possible without the computational resources provided by the Institute of Mathematics' Computing Research Laboratory (CRL), which I extensively utilized for my rendering and numerical simulations. 
+\\ \\
+I am profoundly grateful for the financial assistance that sustained me throughout my undergraduate studies. Thank you to the DOST Scholarship, the LANI Scholarship by the Taguig City LGU, the UAAP Toronto Scholarship, and the CS Stipend Scholarship. A special note of thanks to the very supportive Ms. Cel Tungol for her assistance with the CS Stipend. I also want to deeply thank the Diliman Learning Resource Center (DLRC) for taking me in as a student assistant scholar, which helped me greatly in sustaining my daily expenses.
+\\ \\
+To my home organization, the UP Mathematics Majors' Circle (UPMMC), for the constant emotional and social support. Within UPMMC, a special shoutout to the ``NSTP'' group—Leido, JM, Kyla, and also Jeya, for always being by my side as we guided the organization together as seniors. To my ``kids''—Paolo, Yuan, Clarence, Sid, James, and Leandr; and to Fefe, Lena, Filef, and Josh, for making my final semester such a fun and memorable stay. I also thank my other organizations for the growth and community they provided: the UP Badminton Association in Diliman, Association for Computing Machinery UP Diliman Student Chapter, Inc., UP Junior Finance Association, UP Data Science Society, and UP Algorithm Plus Plus.
+\\ \\
+To my friends who have shared the highs and lows of university life: my fellow Data Science enjoyers, Ice and Mel; my DCS friends, Yanni and Marc; and my amazing batchmates, Red, Mykha, Tine, Hani, Drei, Ela, Paolo, Lhiwell, and Gelique.
+\\ \\
+Finally, to my family: my parents, Jane and Ed, and my siblings, Les, Red, and Levi. Thank you for the overwhelming and unconditional moral, spiritual, and financial support you have given me. This milestone is as much yours as it is mine. 
+}
+
+\beforepreface 
+
+\honorcode
+
+\abstractpage
+
+\acknowledgetrue
+\acknowledgepage
+
+\tableofcontents
+ 
+\newpage
+
+\listoftables
+\listoffigures
+
+% Generate the custom FreeFem++ list and add it to the Table of Contents
+\tcblistof[\chapter*]{ffcodes}{List of Code Listings}
+\addcontentsline{toc}{chapter}{List of Code Listings}
+
+\afterpreface
+
+\include{Content/1introduction}
+\include{Content/2preliminaries}
+\include{Content/3fem}
+\include{Content/4batchelor}
+\include{Content/4modeling}
+\include{Content/5conclusion+recommendation}
+
+
+\appendix
+
+\include{Content/appendixA}
+\include{Content/appendixB}
+
+\nocite*
+\bibliographystyle{abbrv}
+\bibliography{bibliog}
+
+\end{document}
