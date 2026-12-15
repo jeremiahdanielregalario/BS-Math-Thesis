@@ -72,6 +72,32 @@ latexmk -C
 
 Thesis classification **F**: this thesis is available to the public.
 
+## License
+
+[![CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
+
+© 2026 Jeremiah Daniel A. Regalario. This work is licensed under the [Creative Commons Attribution 4.0 International License](https://creativecommons.org/licenses/by/4.0/) (see [`LICENSE`](LICENSE)). You may share and adapt it for any purpose, provided you give appropriate credit.
+
+**Third-party material is excluded.** The following figures are reproduced or adapted from other works and remain under their original owners' copyright; they are not covered by this license:
+
+- `Figures/subductionzone.png`: modified from van Keken & Wilson (2023)
+- `Figures/lipschitz.png` and `Figures/transform.png`: from J.-L. Guermond, *MATH 661: Finite Element Approximation Theory* (Texas A&M University). The TikZ diagrams in Chapter 3 credited to the same source are adaptations and are also attributed to it.
+
+Figures derived from the USGS Slab2 dataset use U.S. Government public-domain data.
+
+### Citation
+
+```bibtex
+@thesis{Regalario2026,
+  author = {Regalario, Jeremiah Daniel A.},
+  title  = {Finite Element Approximation of Batchelor's Cornerflow Model for Mantle-Wedge Dynamics in Subduction Zones},
+  type   = {B.S. Thesis},
+  school = {Institute of Mathematics, University of the Philippines Diliman},
+  year   = {2026},
+  url    = {https://github.com/jeremiahdanielregalario/BS-Math-Thesis}
+}
+```
+
 ## Acknowledgments
 
 Computations and renderings used the Institute of Mathematics' Computing Research Laboratory (CRL), UP Diliman.
