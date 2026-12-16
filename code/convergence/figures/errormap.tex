@@ -1,0 +1,11 @@
+% Standalone build of fig_errormap.tex for the thesis (Figures/study-errormap.pdf). See ../README.md.
+\documentclass{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+\setlength{\textwidth}{6in}  % the thesis text width
+\newcommand{\convdir}{../results}
+\begin{document}
+\input{fig_errormap.tex}
+\end{document}

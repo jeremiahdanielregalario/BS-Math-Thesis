@@ -1,0 +1,20 @@
+% Element-wise velocity error for alpha = pi/2 on the unit square, n = 16.
+% Needs \usepackage{pgfplots} and \convdir set to the folder holding the .dat file.
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.55\textwidth, height=0.55\textwidth,
+    axis equal image, xmin=0, xmax=1, ymin=0, ymax=1,
+    xlabel={$x$}, ylabel={$y$},
+    tick label style={font=\scriptsize}, label style={font=\small},
+    colormap name=viridis, colorbar,
+    point meta min=-6, point meta max=-0.8,
+    colorbar style={
+        ytick={-6,-5,-4,-3,-2,-1},
+        yticklabels={$10^{-6}$,$10^{-5}$,$10^{-4}$,$10^{-3}$,$10^{-2}$,$10^{-1}$},
+        tick label style={font=\scriptsize},
+    },
+]
+\addplot[patch, patch type=triangle, shader=flat, draw=black, draw opacity=0.12, line width=0.1pt]
+    table[x=x, y=y, point meta={log10(\thisrow{err})}] {\convdir/partC_errormap_pi2_n16.dat};
+\end{axis}
+\end{tikzpicture}

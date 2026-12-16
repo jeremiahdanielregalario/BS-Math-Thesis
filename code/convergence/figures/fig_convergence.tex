@@ -1,0 +1,35 @@
+% Convergence plots for the cornerflow refinement study.
+% Needs \usepackage{pgfplots} and \convdir set to the folder holding the .dat files.
+\begin{tikzpicture}
+\begin{groupplot}[
+    group style={group size=2 by 1, horizontal sep=1.5cm},
+    width=0.5\textwidth, height=0.45\textwidth,
+    xmode=log, ymode=log, xlabel={$h$},
+    grid=major, grid style={gray!25},
+    legend style={font=\scriptsize, draw=none, at={(0.5,-0.22)}, anchor=north},
+    legend cell align=left,
+    tick label style={font=\scriptsize}, label style={font=\small},
+    title style={font=\small},
+]
+% (a) global L2 velocity error, singular data vs ramped data
+\nextgroupplot[title={(a) $\|u-u_h\|_{L^2(\Omega)}$}, ylabel={error}, legend columns=2]
+\addplot[mark=o, thick, blue!70!black]   table[x=h, y=L2] {\convdir/plotA_sector_0p7854.dat};
+\addplot[mark=square, thick, red!70!black] table[x=h, y=L2] {\convdir/plotA_sector_1p5708.dat};
+\addplot[mark=triangle, thick, green!45!black] table[x=h, y=L2] {\convdir/plotA_sector_2p3562.dat};
+\addplot[mark=o, thick, dashed, mark options={solid}, blue!70!black]   table[x=h, y=L2diff] {\convdir/plotB_0p7854.dat};
+\addplot[mark=square, thick, dashed, mark options={solid}, red!70!black] table[x=h, y=L2diff] {\convdir/plotB_1p5708.dat};
+\addplot[mark=triangle, thick, dashed, mark options={solid}, green!45!black] table[x=h, y=L2diff] {\convdir/plotB_2p3562.dat};
+\addplot[black, densely dotted, domain=0.012:0.2] {0.17*x};
+\addplot[black, dashdotted, domain=0.012:0.2] {2.2*x^3};
+\legend{$\alpha=\pi/4$, $\alpha=\pi/2$, $\alpha=3\pi/4$,
+        ramp $\pi/4$, ramp $\pi/2$, ramp $3\pi/4$, $O(h)$, $O(h^3)$}
+% (b) errors away from the apex, unit square, alpha = pi/2
+\nextgroupplot[title={(b) away from the apex, $r>0.25$}, legend columns=2]
+\addplot[mark=*, thick, blue!70!black]  table[x=h, y=L2away] {\convdir/plotA_square_1p5708.dat};
+\addplot[mark=square*, thick, red!70!black] table[x=h, y=H1away] {\convdir/plotA_square_1p5708.dat};
+\addplot[mark=triangle*, thick, green!45!black] table[x=h, y=pAway] {\convdir/plotA_square_1p5708.dat};
+\addplot[black, dashdotted, domain=0.01:0.2] {0.35*x^3};
+\addplot[black, densely dashed, domain=0.01:0.2] {2.2*x^2};
+\legend{$\|u-u_h\|_{L^2}$, $|u-u_h|_{H^1}$, $\|p-p_h\|_{L^2}$, $O(h^3)$, $O(h^2)$}
+\end{groupplot}
+\end{tikzpicture}

@@ -1281,7 +1281,7 @@ real L2errorV = sqrt( int2d(Th)( (vx - vvx)^2 + (vy - vvy)^2 ) );
 real RelL2errorV = L2errorV / L2normAnalytic;
 \end{ff}
 
-By systematically varying the mesh resolution ($h$) and the wedge angle ($\alpha$), we can extract these error norms to perform a spatial convergence study, thereby validating the robustness of our Stokes solver for both acute and obtuse subduction geometries.
+Computing these norms on a sequence of meshes for each wedge angle turns them into a convergence study, which is carried out in Section~\ref{sec:refinement}.
 
 
 %  {To numerically assess how the wedge angle $\alpha$ dictates the mathematical regularity of the velocity field, a series of simulations were conducted under a structured mesh configuration ($n = 100$) while varying $\alpha$ from $\pi/4$ down toward the limit $\alpha \to 0$. The resulting absolute and relative $L^2$ error metrics are compiled in Table \ref{tab:error_regularity}. Counterintuitively, the absolute $L^2$ error exhibits a monotonic decrease as the wedge narrows, decaying from $0.04082$ at $\alpha = \pi/4$ to $0.00066$ at $\alpha = \pi/2^{20}$. This apparent improvement is an artifact of two simultaneous geometric factors: the severe shrinking of the physical computational domain $\Omega$ which minimizes the total integrated volume, and an inadvertent, highly localized mesh refinement near the corner tip caused by cramming a fixed number of boundary segments into a progressively smaller height $H = L \tan \alpha$.To bypass these geometric distortions and isolate the true convergence behavior, the relative $L^2$ error norm must be scrutinized. As shown in Table \ref{tab:error_regularity}, the relative error steadily escalates from $16.28\%$ at $\alpha = \pi/4$ to $17.00\%$ at $\alpha = \pi/1024$, indicating a persistent degradation in the polynomial approximation's accuracy as the corner sharpens. Ultimately, at the extreme geometric singularity of $\alpha = \pi/2^{20}$, the relative error explodes to $149.23\%$. This radical amplification of relative error quantitatively captures the severe loss of solution regularity at the corner tip as $\alpha \to 0$, demonstrating that the spatial derivatives of the velocity field experience a singularity that the standard Taylor-Hood finite element trial spaces can no longer robustly resolve.}
@@ -1303,6 +1303,130 @@ By systematically varying the mesh resolution ($h$) and the wedge angle ($\alpha
         \bottomrule
     \end{tabular}
 \end{table}
+
+\subsection{Mesh Refinement and the Corner Singularity}
+\label{sec:refinement}
+
+The errors in Table~\ref{tab:error_analysis} come from a single mesh, so they do not show whether the approximation improves at the rate the finite element theory predicts. To answer this, we repeat the computation on a sequence of meshes and measure how fast the error decreases.
+
+\paragraph{Set-up.} For each wedge angle $\alpha \in \{\pi/4, \pi/2, 3\pi/4\}$ we solve the Stokes problem of Chapter~\ref{chap:batchelor} on the circular sector $\Omega_\alpha = \{(r,\theta) : 0 < r < 1,\ 0 < \theta < \alpha\}$, and for $\alpha = \pi/2$ also on the unit square used earlier in this chapter. The slab ($\theta = 0$) moves with velocity $\mathrm{U} = 1$, the overriding plate ($\theta = \alpha$) is fixed, and the remaining boundary carries the exact Batchelor velocity. The exact velocity is evaluated in closed form, $v_r = f'(\theta)$ and $v_\theta = -f(\theta)$, rather than by differentiating an interpolated stream function. We use Taylor--Hood $\mathbb{P}_2$--$\mathbb{P}_1$ elements and meshes with $n = 8, 16, 32, 64, 128$ boundary segments per unit length, so that the mesh size $h$ halves at each step. The observed order of convergence between consecutive meshes is $\log_2(e_n / e_{2n})$. The FreeFEM++ script and the raw results are in the \texttt{code/convergence} folder of the repository.
+
+\paragraph{Regularity of the exact solution.} The Batchelor velocity depends on $\theta$ only. Differentiating $u_x = f'\cos\theta + f\sin\theta$ and $u_y = f'\sin\theta - f\cos\theta$ gives
+\begin{equation}
+    |\nabla u| = \frac{|g(\theta)|}{r}, \qquad g := f'' + f = 2\,(D\cos\theta - C\sin\theta),
+\end{equation}
+with $C$ and $D$ as in Chapter~\ref{chap:batchelor}. Hence
+\begin{equation}
+    \int_{\Omega_\alpha} |\nabla u|^2 = \int_0^\alpha g(\theta)^2 \,\mathrm{d}\theta \int_0^1 \frac{\mathrm{d}r}{r} = \infty,
+\end{equation}
+so $u \notin H^1(\Omega_\alpha)$, even though $u$ is bounded. The same computation for the pressure, $p = (C\cos\theta + D\sin\theta)/r$ (with $2\eta = 1$), shows $p \notin L^2(\Omega_\alpha)$. The cause is the boundary data: the velocity jumps from $\mathrm{U}$ on the slab to $0$ on the plate at the apex, and a function with such a jump is not the trace of any $H^1$ function. The lifting $\widetilde{u} \in H^1$ of Chapter~\ref{chap:batchelor} therefore does not exist for this data, and the convergence theory for Taylor--Hood elements, which assumes $u \in H^3$ and $p \in H^2$, does not apply near the apex. In the computation the jump is replaced by the nodal interpolant of the data, which spreads it over the elements touching the apex.
+
+This predicts the behaviour of the error. In the elements next to the apex the error is of order one, and these elements cover an area of order $h^2$, so the global error satisfies $\|u - u_h\|_{L^2(\Omega)} = O(h)$. Away from the apex the solution is smooth, so on $\Omega_\rho = \Omega \cap \{r > \rho\}$ one expects the optimal rates $O(h^3)$ for the velocity in $L^2$, $O(h^2)$ in the $H^1$ seminorm and $O(h^2)$ for the pressure in $L^2$, provided the singularity does not pollute the solution far from the apex.
+
+\paragraph{Results.} Table~\ref{tab:refine_global} and Figure~\ref{fig:convergence}(a) confirm the first prediction: for every angle and both domains the global $L^2$ error halves when $h$ halves, an observed order of $1.00$ on the finest meshes. The relative errors of 1--3.5\% in Table~\ref{tab:error_analysis} are therefore not a defect of the solver but the expected effect of the singularity at the mesh used there. Table~\ref{tab:refine_away} and Figure~\ref{fig:convergence}(b) confirm the second: on $\Omega_{0.25}$ the velocity converges at orders between $2.6$ and $3.5$ in $L^2$ (theory: $3$) and close to $2$ in $H^1$, and the pressure at order $2$ or better, which are the optimal Taylor--Hood rates. The singularity limits the accuracy only in a neighbourhood of the apex. Figure~\ref{fig:errormap} shows where the error lives: on the $16 \times 16$ mesh the largest element-wise errors, about $0.13$, occur in the two elements touching the apex; for $r > 0.5$ the error is at most $3 \times 10^{-4}$, more than two orders of magnitude smaller, and it falls to $2 \times 10^{-6}$ in the far corner.
+
+\begin{table}[htbp]
+    \centering
+    \caption[Mesh refinement: global velocity error]{Global velocity error for the Batchelor cornerflow under mesh refinement. The rate is $\log_2(e_n/e_{2n})$; the relative error is $\|u-u_h\|_{L^2}/\|u\|_{L^2}$.}
+    \label{tab:refine_global}
+    \small
+    \begin{tabular}{llrrrrr}
+    \toprule
+    Domain & $\alpha$ & $n$ & DoF & $\|u-u_h\|_{L^2(\Omega)}$ & rate & relative \\
+    \midrule
+    sector & $\pi/4$ & 8 & 310 & $3.06\times 10^{-2}$ & -- & 12.91\% \\
+     &  & 16 & 1173 & $1.40\times 10^{-2}$ & 1.13 & 5.90\% \\
+     &  & 32 & 4379 & $7.51\times 10^{-3}$ & 0.90 & 3.16\% \\
+     &  & 64 & 16927 & $3.75\times 10^{-3}$ & 1.00 & 1.58\% \\
+     &  & 128 & 66861 & $1.88\times 10^{-3}$ & 1.00 & 0.79\% \\
+    \midrule
+    sector & $\pi/2$ & 8 & 611 & $3.12\times 10^{-2}$ & -- & 8.34\% \\
+     &  & 16 & 2238 & $1.56\times 10^{-2}$ & 1.00 & 4.15\% \\
+     &  & 32 & 8649 & $7.97\times 10^{-3}$ & 0.96 & 2.13\% \\
+     &  & 64 & 34465 & $3.96\times 10^{-3}$ & 1.01 & 1.06\% \\
+     &  & 128 & 135664 & $1.98\times 10^{-3}$ & 1.00 & 0.53\% \\
+    \midrule
+    sector & $3\pi/4$ & 8 & 851 & $1.40\times 10^{-2}$ & -- & 2.61\% \\
+     &  & 16 & 3256 & $6.94\times 10^{-3}$ & 1.01 & 1.29\% \\
+     &  & 32 & 12280 & $3.87\times 10^{-3}$ & 0.84 & 0.72\% \\
+     &  & 64 & 49449 & $1.75\times 10^{-3}$ & 1.15 & 0.33\% \\
+     &  & 128 & 195645 & $8.79\times 10^{-4}$ & 0.99 & 0.16\% \\
+    \midrule
+    square & $\pi/2$ & 8 & 659 & $1.88\times 10^{-2}$ & -- & 4.63\% \\
+     &  & 16 & 2467 & $9.41\times 10^{-3}$ & 1.00 & 2.31\% \\
+     &  & 32 & 9539 & $4.71\times 10^{-3}$ & 1.00 & 1.16\% \\
+     &  & 64 & 37507 & $2.35\times 10^{-3}$ & 1.00 & 0.58\% \\
+     &  & 128 & 148739 & $1.18\times 10^{-3}$ & 1.00 & 0.29\% \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+    \centering
+    \caption[Mesh refinement: errors away from the apex]{Errors on $\Omega_\rho = \Omega \cap \{r > \rho\}$, $\rho = 0.25$, on the finest mesh ($n = 128$), with the observed rate between $n = 64$ and $n = 128$.}
+    \label{tab:refine_away}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{llrrrrrr}
+    \toprule
+    Domain & $\alpha$ & $\|u-u_h\|_{L^2(\Omega_\rho)}$ & rate & $|u-u_h|_{H^1(\Omega_\rho)}$ & rate & $\|p-p_h\|_{L^2(\Omega_\rho)}$ & rate \\
+    \midrule
+    sector & $\pi/4$ & $6.35\times 10^{-7}$ & 3.00 & $6.30\times 10^{-4}$ & 1.99 & $4.78\times 10^{-4}$ & 3.06 \\
+    sector & $\pi/2$ & $1.44\times 10^{-6}$ & 2.65 & $2.37\times 10^{-4}$ & 1.93 & $1.16\times 10^{-4}$ & 2.05 \\
+    sector & $3\pi/4$ & $9.64\times 10^{-7}$ & 2.72 & $1.61\times 10^{-4}$ & 2.03 & $6.94\times 10^{-5}$ & 2.17 \\
+    square & $\pi/2$ & $4.58\times 10^{-7}$ & 3.50 & $2.71\times 10^{-4}$ & 2.01 & $1.02\times 10^{-4}$ & 1.95 \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{Figures/study-convergence}
+    \caption[Convergence of the cornerflow approximation]{Convergence of the cornerflow approximation. (a) Global $L^2$ velocity error for the singular problem (solid) and the difference between consecutive meshes for the problem with a smoothed corner (dashed). (b) Errors away from the apex for $\alpha = \pi/2$ on the unit square.}
+    \label{fig:convergence}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics{Figures/study-errormap}
+    \caption[Element-wise velocity error]{Element-wise velocity error $\big(\frac{1}{|K|}\int_K |u - u_h|^2\big)^{1/2}$ for $\alpha = \pi/2$ on the unit square with $n = 16$, on a logarithmic colour scale. The slab is the bottom edge and the apex is the bottom-left corner.}
+    \label{fig:errormap}
+\end{figure}
+
+\paragraph{Smoothing the corner.} To check that the reduced rate comes from the jump in the data and not from the discretisation, we replace the slab velocity by a ramp that rises from $0$ at the apex to $\mathrm{U}$ at distance $\delta = 0.1$,
+\begin{equation}
+    u_x(x, 0) = \mathrm{U}\, s(x/\delta), \qquad s(t) = t^2 (3 - 2t) \text{ for } 0 \le t \le 1, \quad s(t) = 1 \text{ for } t > 1,
+\end{equation}
+so that the boundary velocity is continuous. The ramp can be read as a gradual onset of coupling between slab and wedge near the trench. No closed-form solution is available for this problem, so we measure the difference between the solutions on meshes $n$ and $2n$. Table~\ref{tab:refine_ramp} and the dashed lines in Figure~\ref{fig:convergence}(a) show that the global $L^2$ error now decreases at orders between about $2$ and $3$, and the $H^1$ seminorm, which was infinite before, at orders between about $1.2$ and $2$. The rates fluctuate because the meshes are generated independently at each level rather than by refining one mesh, and they are lowest for $\alpha = 3\pi/4$. In every case they are well above the first-order rate of the singular problem.
+
+\begin{table}[htbp]
+    \centering
+    \caption[Mesh refinement with a smoothed corner]{Difference between the solutions on meshes $n$ and $2n$ when the slab velocity is ramped over a distance $\delta = 0.1$ from the apex.}
+    \label{tab:refine_ramp}
+    \small
+    \begin{tabular}{lrrrrr}
+    \toprule
+    $\alpha$ & $n$ & $\|u_n-u_{2n}\|_{L^2}$ & rate & $|u_n-u_{2n}|_{H^1}$ & rate \\
+    \midrule
+    $\pi/4$ & 8 & $1.71\times 10^{-2}$ & -- & $1.11\times 10^{0}$ & -- \\
+     & 16 & $2.12\times 10^{-3}$ & 3.02 & $2.71\times 10^{-1}$ & 2.04 \\
+     & 32 & $4.45\times 10^{-4}$ & 2.25 & $1.02\times 10^{-1}$ & 1.41 \\
+     & 64 & $6.50\times 10^{-5}$ & 2.78 & $2.96\times 10^{-2}$ & 1.78 \\
+    \midrule
+    $\pi/2$ & 8 & $1.66\times 10^{-2}$ & -- & $1.01\times 10^{0}$ & -- \\
+     & 16 & $2.59\times 10^{-3}$ & 2.68 & $2.71\times 10^{-1}$ & 1.90 \\
+     & 32 & $3.80\times 10^{-4}$ & 2.77 & $8.48\times 10^{-2}$ & 1.68 \\
+     & 64 & $3.91\times 10^{-5}$ & 3.28 & $1.93\times 10^{-2}$ & 2.14 \\
+    \midrule
+    $3\pi/4$ & 8 & $6.51\times 10^{-3}$ & -- & $4.62\times 10^{-1}$ & -- \\
+     & 16 & $1.54\times 10^{-3}$ & 2.08 & $2.00\times 10^{-1}$ & 1.21 \\
+     & 32 & $4.16\times 10^{-4}$ & 1.89 & $8.82\times 10^{-2}$ & 1.18 \\
+     & 64 & $6.19\times 10^{-5}$ & 2.75 & $2.84\times 10^{-2}$ & 1.63 \\
+    \bottomrule
+    \end{tabular}
+\end{table}
+
+\paragraph{Pressure near the apex.} The exact pressure also quantifies how the wedge angle controls the dynamic pressure. At distance $r$ from the apex, $|p| \le \sqrt{C^2 + D^2}/r$, and the coefficient grows rapidly as the wedge narrows: $\sqrt{C^2+D^2} = 0.574$, $1.269$ and $4.927$ for $\alpha = 3\pi/4$, $\pi/2$ and $\pi/4$. For small angles, $\alpha^2 - \sin^2\alpha \approx \alpha^4/3$ gives $C \approx -3\mathrm{U}/\alpha^2$ and $D \approx -2\mathrm{U}/\alpha$, so the pressure scale grows like $3\mathrm{U}/\alpha^2$. At the same distance from the trench, the pressure in the $\pi/4$ wedge is about $8.6$ times that in the $3\pi/4$ wedge, which puts a number on the observation earlier in this chapter that narrow wedges produce strong pressure gradients.
 
 
 % \begin{table}[htbp]

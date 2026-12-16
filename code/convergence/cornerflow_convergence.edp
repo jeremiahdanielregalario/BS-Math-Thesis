@@ -1,0 +1,165 @@
+// Mesh-refinement study for Batchelor's cornerflow (Chapter 5).
+//
+// Part A: the singular problem as posed in the thesis (slab velocity U on
+//         theta = 0, rigid plate on theta = alpha, so the boundary velocity
+//         jumps at the apex). Errors are measured against the closed-form
+//         Batchelor velocity, over the whole domain and away from the apex.
+// Part B: the same problem with the slab velocity ramped smoothly from 0 to U
+//         over a distance delta from the apex, which removes the jump. There
+//         is no closed form, so errors are differences between mesh n and 2n.
+// Part C: data for an error map (alpha = pi/2, unit square, n = 16).
+//
+// Domain: circular sector {0 < r < 1, 0 < theta < alpha}, plus the unit square
+// of Section 5.1 for alpha = pi/2. Taylor-Hood P2-P1, a(u,v) = int eps(u):eps(v)
+// (2*eta = 1), pressure fixed by a 1e-10 penalty, UMFPACK direct solver.
+//
+// Run:  FreeFem++ cornerflow_convergence.edp -nw    (writes into results/)
+
+real U = 1.0;
+real rho = 0.25;      // "away from the apex" means r > rho
+real delta = 0.1;     // ramp length for Part B
+
+real alpha, Dl, Cc, Dc;   // wedge angle and Batchelor constants (set per case)
+macro setAngle(a) {
+    alpha = a;
+    Dl = alpha^2 - sin(alpha)^2;
+    Cc = -U*sin(alpha)^2/Dl;
+    Dc = U*(sin(alpha)*cos(alpha) - alpha)/Dl;
+} //
+
+// Exact Batchelor solution: psi = r f(theta), v_r = f', v_theta = -f
+func th  = atan2(y, x);
+func rr  = max(sqrt(x^2 + y^2), 1e-14);  // guard: never 0 (r = 0 is a boundary vertex)
+func ft  = (U/Dl)*(alpha*(alpha - th)*sin(th) - th*sin(alpha)*sin(alpha - th));
+func dft = (U/Dl)*(alpha*(-sin(th) + (alpha - th)*cos(th))
+                   - sin(alpha)*(sin(alpha - th) - th*cos(alpha - th)));
+func uex = dft*cos(th) + ft*sin(th);           // v_r cos - v_theta sin
+func vex = dft*sin(th) - ft*cos(th);           // v_r sin + v_theta cos
+func g   = 2.0*(Dc*cos(th) - Cc*sin(th));      // f'' + f
+func uxx = -sin(th)/rr*g*cos(th);              // d(uex)/dx
+func uxy =  cos(th)/rr*g*cos(th);              // d(uex)/dy
+func vxx = -sin(th)/rr*g*sin(th);              // d(vex)/dx
+func vxy =  cos(th)/rr*g*sin(th);              // d(vex)/dy
+func pex = (Cc*cos(th) + Dc*sin(th))/rr;       // pressure, eta = 1/2
+func chi = (x^2 + y^2 > rho^2);                // indicator of r > rho
+
+// Slab velocity: the jump (Part A) or a C^1 ramp of length delta (Part B)
+int ramp = 0;
+func slabU = ramp ? ((x < delta) ? U*(x/delta)^2*(3 - 2*x/delta) : U) : U;
+
+// Sector mesh with about n boundary segments per unit length
+border slab(t=0, 1)      { x=t;            y=0;            label=1; }
+border arc(t=0, alpha)   { x=cos(t);       y=sin(t);       label=2; }
+border plate(t=1, 0)     { x=t*cos(alpha); y=t*sin(alpha); label=4; }
+macro sectorMesh(n) buildmesh(slab(n) + arc(lrint(n*alpha)) + plate(n)) //
+
+// Solve the Stokes problem on mesh Th; boundary labels 2 (and 3) get the exact
+// Batchelor velocity, 1 the slab velocity, 4 the rigid plate.
+macro stokesSolve(Th, Wh, ux, uy, p) {
+    Wh [vx, vy, q];
+    solve stokes([ux, uy, p], [vx, vy, q], solver=sparsesolver) =
+        int2d(Th)( dx(ux)*dx(vx) + dy(uy)*dy(vy)
+                 + 0.5*(dy(ux) + dx(uy))*(dy(vx) + dx(vy))
+                 - p*(dx(vx) + dy(vy)) - q*(dx(ux) + dy(uy))
+                 - 1e-10*p*q )
+        + on(2, 3, ux=uex, uy=vex)
+        + on(1, ux=slabU, uy=0)
+        + on(4, ux=0, uy=0);
+} //
+
+real[int] angles = [pi/4, pi/2, 3*pi/4];
+string[int] names = ["pi/4", "pi/2", "3pi/4"];
+int[int] ns = [8, 16, 32, 64, 128];
+
+// ---------------- Part A: singular problem, exact solution ----------------
+{
+ofstream out("results/partA_singular.csv");
+out << "geometry,alpha,n,h,dof,L2,relL2,L2_away,H1semi_away,p_L2_away" << endl;
+for (int a = 0; a < 4; a++) {
+    // cases 0-2: sectors for the three angles; case 3: unit square, pi/2
+    string geo = "square";
+    if (a < 3) geo = "sector";
+    real aa = pi/2;
+    if (a < 3) aa = angles[a];
+    setAngle(aa);
+    for (int k = 0; k < ns.n; k++) {
+        int n = ns[k];
+        mesh Th;
+        if (a < 3) Th = sectorMesh(n); else Th = square(n, n);
+        fespace Wh(Th, [P2, P2, P1]);
+        Wh [ux, uy, p];
+        stokesSolve(Th, Wh, ux, uy, p)
+        real L2  = sqrt(int2d(Th, qft=qf7pT)( (ux - uex)^2 + (uy - vex)^2 ));
+        real nrm = sqrt(int2d(Th, qft=qf7pT)( uex^2 + vex^2 ));
+        real L2a = sqrt(int2d(Th, qft=qf7pT)( chi*((ux - uex)^2 + (uy - vex)^2) ));
+        real H1a = sqrt(int2d(Th, qft=qf7pT)( chi*((dx(ux) - uxx)^2 + (dy(ux) - uxy)^2
+                                                 + (dx(uy) - vxx)^2 + (dy(uy) - vxy)^2) ));
+        // pressure is defined up to a constant: compare after removing means on r > rho
+        real areaA = int2d(Th)( chi );
+        real pm  = int2d(Th, qft=qf7pT)( chi*p )/areaA;
+        real pem = int2d(Th, qft=qf7pT)( chi*pex )/areaA;
+        real PL2 = sqrt(int2d(Th, qft=qf7pT)( chi*((p - pm) - (pex - pem))^2 ));
+        fespace P0a(Th, P0);
+        P0a hK = hTriangle;
+        real h = hK[].max;
+        out << geo << "," << alpha << "," << n << "," << h << "," << Wh.ndof << ","
+            << L2 << "," << L2/nrm << "," << L2a << "," << H1a << "," << PL2 << endl;
+        cout << "A " << geo << " alpha=" << alpha << " n=" << n << " L2=" << L2
+             << " L2away=" << L2a << " H1away=" << H1a << " pAway=" << PL2 << endl;
+    }
+}
+}
+
+// ---------------- Part B: smoothed corner, successive differences ----------------
+ramp = 1;
+{
+ofstream out("results/partB_ramp.csv");
+out << "alpha,n,h,dof,L2_diff,H1semi_diff" << endl;
+int[int] nb = [8, 16, 32, 64];
+for (int a = 0; a < 3; a++) {
+    setAngle(angles[a]);
+    for (int k = 0; k < nb.n; k++) {
+        int n = nb[k];
+        mesh Thc = sectorMesh(n);
+        mesh Thf = sectorMesh(2*n);
+        fespace Whc(Thc, [P2, P2, P1]);
+        fespace Whf(Thf, [P2, P2, P1]);
+        Whc [uxc, uyc, pc];
+        Whf [uxf, uyf, pf];
+        stokesSolve(Thc, Whc, uxc, uyc, pc)
+        stokesSolve(Thf, Whf, uxf, uyf, pf)
+        fespace Vf(Thf, P2);
+        Vf ucf = uxc, vcf = uyc;     // coarse solution interpolated onto the fine mesh
+        real L2 = sqrt(int2d(Thf, qft=qf7pT)( (ucf - uxf)^2 + (vcf - uyf)^2 ));
+        real H1 = sqrt(int2d(Thf, qft=qf7pT)( (dx(ucf) - dx(uxf))^2 + (dy(ucf) - dy(uxf))^2
+                                            + (dx(vcf) - dx(uyf))^2 + (dy(vcf) - dy(uyf))^2 ));
+        fespace P0b(Thc, P0);
+        P0b hK = hTriangle;
+        out << alpha << "," << n << "," << hK[].max << "," << Whc.ndof << "," << L2 << "," << H1 << endl;
+        cout << "B alpha=" << alpha << " n=" << n << " L2diff=" << L2 << " H1diff=" << H1 << endl;
+    }
+}
+}
+
+// ---------------- Part C: element-wise error map, unit square, alpha = pi/2 ----------------
+ramp = 0;
+{
+setAngle(pi/2);
+int n = 16;
+mesh Th = square(n, n);
+fespace Wh(Th, [P2, P2, P1]);
+Wh [ux, uy, p];
+stokesSolve(Th, Wh, ux, uy, p)
+fespace P0h(Th, P0);
+varf vErr(unused, w) = int2d(Th, qft=qf7pT)( ((ux - uex)^2 + (uy - vex)^2)/area*w );
+P0h e2;
+e2[] = vErr(0, P0h);                 // mean of |u_h - u|^2 on each triangle
+ofstream out("results/partC_errormap_pi2_n16.dat");
+out << "x y err" << endl;
+for (int k = 0; k < Th.nt; k++) {
+    real eK = sqrt(max(e2[][k], 1e-300));
+    for (int j = 0; j < 3; j++)
+        out << Th[k][j].x << " " << Th[k][j].y << " " << eK << endl;
+}
+cout << "C wrote " << Th.nt << " triangles" << endl;
+}
