@@ -333,4 +333,4 @@ solve Stokes([u, v, p], [uu, vv, pp], solver=sparsesolver) =
 ```
 
 ---
-← [[6 Conclusion and Recommendations]] · [[Home]] · [[B Additional Figures]] →
+← [[6.3 Recommendations]] · [[Home]] · [[B Additional Figures]] →

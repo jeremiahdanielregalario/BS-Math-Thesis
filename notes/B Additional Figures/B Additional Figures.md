@@ -18,7 +18,7 @@ To establish the geophysical context for our realistic boundary constraints, Fig
 
 ![[Figures/Screenshot 2026-04-20 113638.png|700]]
 
-**Figure B.3:** Three-dimensional geometric reconstruction and computational mesh of the Philippine Sea Plate subduction zone slab. The model geometry is derived from USGS Slab2 dataset, illustrating the natural, non-linear topography of the descending slab interface relative to the overriding crust. A particular smaller region of the slab has been selected for computational purposes. ^fig-manila-trench-mesh
+**Figure B.3:** Three-dimensional geometric reconstruction and computational mesh of the Philippine Sea Plate subduction zone slab. The model geometry is derived from USGS Slab2 dataset, illustrating the natural, curved topography of the descending slab interface relative to the overriding crust. A particular smaller region of the slab has been selected for computational purposes. ^fig-manila-trench-mesh
 
 ---
 ← [[A Code Listings]] · [[Home]]
