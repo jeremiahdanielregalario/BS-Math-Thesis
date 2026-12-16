@@ -484,7 +484,7 @@
 % \end{ff}
 
 \chapter[Finite Element Method]{Finite Element Method}
-\label{chap:compiling}
+\label{chap:fem}
 
 In this study, the  {computational framework employs the Finite Element Method (FEM) to} approximate solutions to a system of partial differential equations within a bounded spatial domain $\Omega$ and its associated boundary $\partial \Omega$. Physically, this domain models a distinct geological setting, such as the Earth's mantle wedge. 
 
@@ -1132,7 +1132,7 @@ Splitting the boundary integral across the partitioned boundary zones and substi
     \int_{\Omega} \nabla v \cdot \nabla u + \int_{\partial\Omega_R} a v u = \int_{\Omega} v f + \int_{\partial\Omega_N} v g_N + \int_{\partial\Omega_R} v g_R.
 \end{equation}
 
-To validate our computational implementation of this 2D Poisson framework, we employ the Method of Manufactured Solutions (MMS). Testing the execution numerically allows us to directly benchmark the precision of our finite element solver against a known, exact analytical state. Listing \ref{code:poisson2d} provides the complete FreeFEM++ implementation for solving this 2D manufactured Poisson problem using higher-order Quadratic Lagrange ($\mathbb{P}_2$) continuous elements.
+To validate our computational implementation of this 2D Poisson framework, we employ the Method of Manufactured Solutions (MMS). Testing the execution numerically allows us to directly benchmark the precision of our finite element solver against a known, exact analytical state. On the unit square $\Omega = (0,1)^2$ we choose the exact solution $u(x,y) = e^{x + y/2}$, which gives the source term $f = -\Delta u = -\frac{5}{4} e^{x + y/2}$. All three boundary types are exercised: a Dirichlet condition on the bottom edge ($y = 0$), Neumann conditions on the right ($x = 1$) and top ($y = 1$) edges, and a Robin condition with $a = 2$ on the left edge ($x = 0$). The boundary data are computed from the exact solution: $g_D = u$, $g_N = \nabla u \cdot \hat{n} = (\hat{n}_x + \tfrac{1}{2}\hat{n}_y)\, e^{x + y/2}$ (which equals $u$ on the right edge and $\tfrac{1}{2}u$ on the top edge), and $g_R = \nabla u \cdot \hat{n} + a u = -u + 2u = u$ on the left edge, where $\hat{n} = (-1, 0)$. Listing \ref{code:poisson2d} provides the complete FreeFEM++ implementation for solving this 2D manufactured Poisson problem using higher-order Quadratic Lagrange ($\mathbb{P}_2$) continuous elements, and computes the $L^2$ and $H^1$-seminorm errors against the exact solution.
 
 \begin{ff}[label={code:poisson2d}]{2D Poisson Problem with Manufactured Solution}
 mesh Th = square(20,20);
@@ -1140,17 +1140,30 @@ plot(Th, wait=true);
 fespace Vh(Th, P2);
 Vh u, v;
 
-// Define manufactured solution fields
-func f = -1.25 * exp(x + 0.5*y);
-func gD = exp(x + 0.5*y);
-func gN = exp(x + 0.5*y); 
+// Manufactured solution and its data
+func ue = exp(x + 0.5*y);
+func f  = -1.25*ue;            // -Laplacian(ue)
+func gD = ue;                  // Dirichlet
+func gN = (N.x + 0.5*N.y)*ue;  // grad(ue).n
+real a  = 2.0;                 // Robin coeff.
+func gR = (a - 1.0)*ue;        // n = (-1,0)
 
-// Bilinear form definition and boundary integration 
-problem poisson(u, v) = 
+// Labels: 1 bottom, 2 right, 3 top, 4 left
+problem poisson(u, v) =
     int2d(Th)( dx(u)*dx(v) + dy(u)*dy(v) )
+    + int1d(Th, 4)( a*u*v )    // Robin
     - int2d(Th)( f*v )
-    - on(1, u=gD); // Enforce Dirichlet boundary conditions
+    - int1d(Th, 2, 3)( gN*v )  // Neumann
+    - int1d(Th, 4)( gR*v )     // Robin
+    + on(1, u=gD);             // Dirichlet
 
 poisson;
 plot(u, fill=true, value=true);
+
+// Errors against the exact solution
+real errL2 = sqrt(int2d(Th)( (u - ue)^2 ));
+real errH1 = sqrt(int2d(Th)( (dx(u) - ue)^2
+                           + (dy(u) - 0.5*ue)^2 ));
+cout << "L2 error: " << errL2 << endl;
+cout << "H1-seminorm error: " << errH1 << endl;
 \end{ff}
