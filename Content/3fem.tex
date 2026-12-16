@@ -724,7 +724,7 @@ Let the continuous source term be given by $$f(x) = \frac{1}{4} \pi^2 \sin{\left
 \end{align}
 Equation \eqref{eq:bd1} is a Dirichlet boundary condition fixing the temperature at the left boundary, while Equation \eqref{eq:bd2} is a Neumann boundary condition imposing a symmetry plane (zero heat flux) at the right boundary. The exact analytical solution for this specific configuration is $$u(x) = \sin \left(\frac{\pi x}{2}\right).$$
 
-To derive the weak form, we define our solution and test space as the Sobolev space $V = H^1_0((0,1)) = \{ v \in H^1((0,1)) : v(0) = v(1) = 0 \}$. Multiplying Eq.~\eqref{eq:poisson} by an arbitrary test function $v \in V$ and integrating over the domain yields:
+To derive the weak form, we define our solution and test space as the Sobolev space $V = \{ v \in H^1((0,1)) : v(0) = 0 \}$, which builds in the Dirichlet condition \eqref{eq:bd1} at $x = 0$ but places no constraint at $x = 1$. Multiplying Eq.~\eqref{eq:poisson} by an arbitrary test function $v \in V$ and integrating over the domain yields:
 \begin{equation}
     -\int_0^1 u''(x)v(x)\,\mathrm{d}x = \int_0^1 f(x)v(x)\,\mathrm{d}x.
 \end{equation}
@@ -732,7 +732,7 @@ Applying integration by parts to the left-hand side transfers one derivative fro
 \begin{equation}
     -\Big[ u'(x)v(x) \Big]_0^1 + \int_0^1 u'(x)v'(x)\,\mathrm{d}x = \int_0^1 f(x)v(x)\,\mathrm{d}x.
 \end{equation}
-Because the test space enforces $v(0) = v(1) = 0$, the boundary term vanishes identically. This defines the abstract variational problem: find $u \in V$ such that
+The boundary term equals $u'(0)v(0) - u'(1)v(1)$. The first part vanishes because every test function satisfies $v(0) = 0$, and the second vanishes because of the Neumann condition \eqref{eq:bd2}, $u'(1) = 0$. The Neumann condition is therefore not imposed on the space $V$; it enters the weak form through the boundary term, which is why it is called a \emph{natural} boundary condition. This defines the abstract variational problem: find $u \in V$ such that
 \begin{equation}
     a(u, v) = \ell(v) \quad \forall v \in V,
     \label{eq:abstract_weak}

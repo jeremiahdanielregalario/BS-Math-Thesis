@@ -1181,12 +1181,12 @@ Because the Taylor-Hood discretization satisfies the LBB condition, the kernel o
 
 % insert remark 
 
-Figure \ref{fig:cornerflow_result} visualizes the resulting steady-state velocity vector field and magnitude for a right-angle wedge geometry ($\alpha = \pi/2$) driven by a normalized subducting slab velocity of $\mathrm{U} = 1$. The numerical solution successfully captures the characteristic corner-flow circulation, with fluid being drawn downward along the moving slab boundary and flowing inward from the right boundary to satisfy mass conservation.
+Figure \ref{fig:cornerflow_result} visualizes the resulting steady-state velocity vector field and magnitude for a right-angle wedge geometry ($\alpha = \pi/2$) driven by a normalized subducting slab velocity of $\mathrm{U} = 1$. The numerical solution successfully captures the characteristic corner-flow circulation, with fluid entering through the top boundary, turning near the apex, being dragged along the moving slab at the bottom boundary, and leaving through the right boundary, so that the inflow balances the outflow as required by mass conservation.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=3.5in]{Figures/batchelorrr-01.png}
-    \caption[Numerical solution of Batchelor's Cornerflow Model for a mantle wedge]{Numerical solution of Batchelor's Cornerflow Model for a mantle wedge with opening angle $\alpha = \pi/2$ and boundary velocity $\mathrm{U}=1$. The streamlines and vector arrows illustrate the circulating corner flow induced by the subducting slab (left boundary), while the color map indicates the spatial distribution of the velocity magnitude ($|v|$). Check Listing \ref{lst:batchelor_cornerflow}.}
+    \caption[Numerical solution of Batchelor's Cornerflow Model for a mantle wedge]{Numerical solution of Batchelor's Cornerflow Model for a mantle wedge with opening angle $\alpha = \pi/2$ and boundary velocity $\mathrm{U}=1$. The streamlines and vector arrows illustrate the circulating corner flow induced by the subducting slab (bottom boundary, $\Gamma_1$), while the color map indicates the spatial distribution of the velocity magnitude ($|v|$). Check Listing \ref{lst:batchelor_cornerflow}.}
     \label{fig:cornerflow_result}
 \end{figure}
 
@@ -1200,7 +1200,7 @@ To accurately capture the complexities of the mantle wedge domain, including the
 To further investigate the versatility and robustness of our numerical implementation, we evaluate the Batchelor cornerflow model under varying geometric constraints. In all simulations, the flow is driven entirely by a constant kinematic subducting slab velocity of $\mathrm{U} = 1$.
 
 \subsection{Right-Angle Wedge Baseline (\texorpdfstring{$\alpha = \pi/2$}{alpha = pi/2})}
-We first establish a baseline scenario featuring an orthogonal corner geometry. As illustrated in Figure \ref{fig:cornerflow_result}, the streamlines and directional arrows clearly depict the primary circulating corner flow induced by the downward motion of the subducting slab along the left boundary. The spatial distribution of the velocity magnitude indicates that the fastest flow is concentrated directly adjacent to the subducting slab, with the return flow velocity gradually decaying toward the top boundary and the wedge interior. The fluid makes a smooth, continuous turn at the apex to feed the return flow.
+We first establish a baseline scenario featuring an orthogonal corner geometry. As illustrated in Figure \ref{fig:cornerflow_result}, the streamlines and directional arrows clearly depict the primary circulating corner flow induced by the motion of the subducting slab along the bottom boundary. The spatial distribution of the velocity magnitude indicates that the fastest flow is concentrated directly adjacent to the subducting slab, with the return flow velocity gradually decaying toward the top boundary and the wedge interior. The fluid makes a smooth, continuous turn at the apex to feed the return flow.
 
 % domain is a square discretized into how many triangles/finite elements before results, after discretization sabihin na sinolve
 
