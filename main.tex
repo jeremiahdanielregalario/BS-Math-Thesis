@@ -64,6 +64,9 @@
   xleftmargin=2em,
   showstringspaces=false
 }
+% minted loads upquote, which makes listings print \textquotedbl (missing in OT1);
+% keep listings' ordinary quotes
+\AtBeginDocument{\lstset{upquote=false}}
 
 \makeatletter
 \newcommand{\ext@ffcodes}{ffcodes}
