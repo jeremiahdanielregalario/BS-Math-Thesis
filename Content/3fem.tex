@@ -831,20 +831,24 @@ where $\hat{u}_j$ approximates the solution at the $j$-th nodal point of the mes
             \node at (1.875, -0.45) {\footnotesize $e_2$};
             \node at (3.125, -0.45) {\footnotesize $e_3$};
             \node at (4.375, -0.45) {\footnotesize $e_4$};
-            % Function curves (illustrative parabolic-like shapes with specified roots)
+            % Quadratic Lagrange shape functions, drawn exactly (element width 1.25 units,
+            % height 1 = 5 units). A vertex function is t(2t-1) on each neighbouring element
+            % (t = 1 at the vertex): zero at the midpoints, minimum -1/8 at the quarter points.
             % phi_1 (red)
-            \draw[red!80!black, thick, smooth, tension=0.7] plot coordinates {(0,0) (0.625, -0.6) (1.25, 5) (1.875, 0) (2.5, -1)};
+            \draw[red!80!black, thick, domain=0:1.25, samples=40] plot (\x, {5*(\x/1.25)*(2*\x/1.25 - 1)});
+            \draw[red!80!black, thick, domain=1.25:2.5, samples=40] plot (\x, {5*((2.5-\x)/1.25)*(2*(2.5-\x)/1.25 - 1)});
             \node[anchor=south west, red!80!black, shift={(-0.1, -0.1)}] at (1.25, 5) {\footnotesize $\phi_1$};
             % phi_2 (green)
-            \draw[green!60!black, thick, smooth, tension=0.7] plot coordinates {(1.25, 0) (1.875, -0.6) (2.5, 5) (3.125, 0) (3.75, -1)};
+            \draw[green!60!black, thick, domain=1.25:2.5, samples=40] plot (\x, {5*((\x-1.25)/1.25)*(2*(\x-1.25)/1.25 - 1)});
+            \draw[green!60!black, thick, domain=2.5:3.75, samples=40] plot (\x, {5*((3.75-\x)/1.25)*(2*(3.75-\x)/1.25 - 1)});
             \node[anchor=south west, green!60!black, shift={(-0.1, -0.1)}] at (2.5, 5) {\footnotesize $\phi_2$};
             % phi_1,2 (black) - bubble function for element e2
-            \draw[black, thick, smooth, tension=0.7] plot coordinates {(1.25, 0) (1.875, 5) (2.5, 0)};
+            % Midpoint (bubble) function of e_2: 4s(1-s), equal to 1 at the midpoint
+            \draw[black, thick, domain=1.25:2.5, samples=40] plot (\x, {20*((\x-1.25)/1.25)*(1 - (\x-1.25)/1.25)});
             \node[anchor=south west, shift={(-0.1, -0.1)}] at (1.875, 5) {\footnotesize $\phi_{1,2}$};
           \end{scope}
         \end{tikzpicture}
     }
-    \vspace{-2em}
     \caption[Lagrange shape functions over a continuous mesh]{Illustration of Lagrange shape functions $\phi$ over a continuous mesh, demonstrating the partition of unity and nodal value properties.}
     \label{fig:shape_functions}
 \end{figure}

@@ -35,6 +35,14 @@ the Obsidian vault.
 - The pressure coefficient √(C²+D²) is 0.574, 1.269 and 4.927 for α = 3π/4, π/2, π/4 (≈ 3U/α² for
   small α): a narrow wedge has a much stronger pressure singularity.
 
+## Notes on the error integrals
+
+- Errors are integrated with the `qf9pT` rule, whose points are all inside the triangles. The exact
+  velocity is undefined at the apex vertex (it jumps from U to 0), so a rule with points on the vertices,
+  such as `qf7pT`, would compare the solution against an arbitrary value there.
+- The pressure is defined only up to a constant. The means on r > 0.25 are removed with the same
+  quadrature rule as the norm, so the constant cancels exactly.
+
 ## Reproduce
 
 ```bash

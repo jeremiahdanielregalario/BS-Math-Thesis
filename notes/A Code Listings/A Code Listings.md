@@ -8,94 +8,116 @@ aliases: ["Appendix A"]
 
 This appendix provides the source code developed and utilized throughout this study. It contains the `FreeFem++` implementation scripts, algorithms, and functions referenced in the main text, ensuring complete reproducibility of the computational results and numerical experiments.
 
-Listing [[#^lst-batchelor-block|A.1]] details the source code utilized to compute the numerical solutions for the Batchelor cornerflow problem. The script implements a block matrix variational formulation to solve the steady-state Stokes equations, enforcing analytical stream functions as boundary conditions to evaluate domain kinematics. Additionally, the code includes routines for error analysis and data exportation for external visualization.
+Listing [[#^lst-batchelor-block|A.1]] computes the 2D Batchelor cornerflow for the three wedge angles $\alpha = \pi/4$, $\pi/2$ and $3\pi/4$ on the domains described in Section [[5.4 Batchelor's Model on Varying Wedge Angle|5.4]]. It assembles the steady Stokes system in block form, prescribes the slab velocity, the rigid overriding plate and the exact Batchelor velocity on the remaining edges, prints the $L^2$ errors of Table [[5.4 Batchelor's Model on Varying Wedge Angle#^tab-error-analysis|5.2]] against the closed-form solution, and writes each solution to a VTK file for visualization in ParaView. Listing [[#^lst-batchelor-3d|A.2]] extrudes the $\alpha = \pi/4$ wedge in the strike direction and solves the 3D problem, with $\theta$ measured from the slab as in Chapter [[4 Batchelor’s Cornerflow Model|4]]. Both scripts are also in the `code` folder of the repository, together with the mesh-refinement study of Section [[5.4 Batchelor's Model on Varying Wedge Angle#5.4.5 Mesh Refinement and the Corner Singularity|5.4.5]].
 
 **Listing A.1:** Batchelor's Cornerflow Problem - Block VARF Formulation ^lst-batchelor-block
 
 ```cpp
+// Batchelor cornerflow in 2D for alpha = pi/4, pi/2, 3pi/4 (Table 5.2).
+// Run: FreeFem++ batchelor2d.edp -nw
 load "iovtk"
 
-int n = 10;
-mesh Th = square(n, n, [x, y]); 
-real U = 1.0;
+real U = 1.0;                       // slab speed
+int n = 40;                         // boundary segments per unit length
+real[int] alphas = [pi/4, pi/2, 3*pi/4];
 
-fespace Sh(Th, P2);
-Sh psi;
-real C = (1.0/(0.25*pi^2 - 1.0)); 
+// Current case: apex (ax, ay), unit slab direction (sx, sy), and sgn = +1 if
+// the overriding plate lies counterclockwise from the slab, -1 otherwise.
+real alpha, ax, ay, sx, sy, sgn;
+real Dl, Bc, Cc, Dc;                // Batchelor constants (A = 0)
 
-psi = C*(x^2 + y^2)^0.5*U*(
-         0.25* pi^2*sin(atan2(y, x)) 
-         - 0.5*pi*atan2(y,x)*sin(atan2(y, x)) 
-         - atan2(y, x)*cos(atan2(y, x))
-      );
+// Polar coordinates about the apex, theta measured from the slab
+func rx = x - ax;
+func ry = y - ay;
+func rr = max(sqrt(rx^2 + ry^2), 1e-14);
+func th = atan2(sgn*(sx*ry - sy*rx), sx*rx + sy*ry);
+// f(theta) and f'(theta); exact velocity u = f' e_r - f e_theta
+macro F(t)  (Bc*sin(t) + Cc*(t)*cos(t) + Dc*(t)*sin(t)) //
+macro DF(t) (Bc*cos(t) + Cc*(cos(t) - (t)*sin(t)) + Dc*(sin(t) + (t)*cos(t))) //
+func vvx = DF(th)*rx/rr + sgn*F(th)*ry/rr;
+func vvy = DF(th)*ry/rr - sgn*F(th)*rx/rr;
+func psiEx = rr*F(th);
 
-Sh vvx = dy(psi);    
-Sh vvy = -dx(psi); 
+// Labels: 1 slab (moving), 4 overriding plate (fixed), 2-3 exact velocity
+real s2 = sqrt(2.0);
+border TriSlab(t=0, 1){ x=t; y=1-t; label=1; }        // pi/4: apex (0,1)
+border TriRight(t=0, 1){ x=1; y=t; label=2; }
+border TriPlate(t=1, 0){ x=t; y=1; label=4; }
+border TrapBottom(t=0, 2){ x=t; y=0; label=2; }       // 3pi/4: apex (1,1)
+border TrapSlab(t=0, 1){ x=2-t; y=t; label=1; }
+border TrapPlate(t=1, 0){ x=t; y=1; label=4; }
+border TrapLeft(t=1, 0){ x=0; y=t; label=3; }
 
-fespace Vh(Th, [P2, P2]); 
-fespace Ph(Th, P1);
+cout << "alpha     DoF     abs L2 error   rel L2 error" << endl;
+for (int a = 0; a < 3; a++) {
+    alpha = alphas[a];
+    mesh Th;
+    if (a == 0) {        // triangle, slab dips at 45 degrees
+        ax = 0; ay = 1; sx = 1/s2; sy = -1/s2; sgn = 1;
+        Th = buildmesh(TriSlab(lrint(n*s2)) + TriRight(n) + TriPlate(n));
+    } else if (a == 1) { // unit square: slab on the bottom, plate on the left
+        ax = 0; ay = 0; sx = 1; sy = 0; sgn = 1;
+        Th = square(n, n);
+    } else {             // trapezoid, slab dips at 45 degrees
+        ax = 1; ay = 1; sx = 1/s2; sy = -1/s2; sgn = -1;
+        Th = buildmesh(TrapBottom(2*n) + TrapSlab(lrint(n*s2))
+                       + TrapPlate(n) + TrapLeft(n));
+    }
+    Dl = alpha^2 - sin(alpha)^2;
+    Bc = U*alpha^2/Dl;
+    Cc = -U*sin(alpha)^2/Dl;
+    Dc = U*(sin(alpha)*cos(alpha) - alpha)/Dl;
 
-varf vK([vx, vy], [wx, wy]) 
-    = int2d(Th)(
-          dx(wx)*dx(vx) + dy(wy)*dy(vy)
-        + ((dy(wx) + dx(wy))*(dy(vx) + dx(vy)))/2
-    )
-    + on(4, vx=0, vy=0)            
-    + on(1, vx=U, vy=0)            
-    + on(2, vx=vvx, vy=vvy)        
-    + on(3, vx=vvx, vy=vvy);       
+    fespace Vh(Th, [P2, P2]);
+    fespace Ph(Th, P1);
 
-varf vG([p], [wx, wy])
-    = int2d(Th)( -p * (dx(wx) + dy(wy)) 
-);
+    varf vK([vx, vy], [wx, wy])
+        = int2d(Th)(
+              dx(wx)*dx(vx) + dy(wy)*dy(vy)
+            + ((dy(wx) + dx(wy))*(dy(vx) + dx(vy)))/2
+        )
+        + on(2, 3, vx=vvx, vy=vvy)        // exact velocity
+        + on(1, vx=U*sx, vy=U*sy)         // subducting slab
+        + on(4, vx=0, vy=0);              // rigid overriding plate
+    varf vG([p], [wx, wy]) = int2d(Th)( -p*(dx(wx) + dy(wy)) );
+    varf vD([vx, vy], [q]) = int2d(Th)( -q*(dx(vx) + dy(vy)) );
+    real epsP = 1e-10;                    // pressure penalty (fixes the constant)
+    varf vM([p], [q]) = int2d(Th)( epsP*p*q );
 
-varf vD([vx, vy], [q])
-    = int2d(Th)( -q * (dx(vx) + dy(vy)) );
+    matrix K = vK(Vh, Vh);
+    matrix G = vG(Ph, Vh);
+    matrix D = vD(Vh, Ph);
+    matrix M = vM(Ph, Ph);
+    real[int] rhsV = vK(0, Vh);
+    real[int] rhsP(Ph.ndof); rhsP = 0;
+    matrix S = [ [K, G],
+                 [D, M] ];
+    real[int] Fv = [rhsV, rhsP];
+    set(S, solver=sparsesolver);
+    real[int] sol = S^-1 * Fv;
 
-real epsP = 1e-10;
-varf vM([p], [q])
-    = int2d(Th)( 
-        epsP * p * q 
-);
+    Vh [vx, vy];
+    Ph p;
+    vx[] = sol(0 : Vh.ndof-1);
+    p[] = sol(Vh.ndof : Vh.ndof+Ph.ndof-1);
 
-matrix K  = vK(Vh, Vh);   
-matrix G  = vG(Ph, Vh);   
-matrix D  = vD(Vh, Ph);   
-matrix M  = vM(Ph, Ph);   
+    // Errors against the closed-form solution (no interpolation of the reference);
+    // qf9pT: interior points only (the exact velocity is undefined at the apex vertex)
+    real L2normAnalytic = sqrt( int2d(Th, qft=qf9pT)( vvx^2 + vvy^2 ) );
+    real L2errorV = sqrt( int2d(Th, qft=qf9pT)( (vx - vvx)^2 + (vy - vvy)^2 ) );
+    real RelL2errorV = L2errorV / L2normAnalytic;
+    cout << alpha << "  " << Vh.ndof + Ph.ndof << "  "
+         << L2errorV << "  " << RelL2errorV << endl;
 
-real[int] rhsV = vK(0, Vh);
-real[int] rhsP(Ph.ndof); 
-rhsP = 0; 
-
-matrix S = [ [K, G],
-             [D, M] ];
-
-real[int] F = [rhsV, rhsP];
-
-set(S, solver=sparsesolver); 
-real[int] sol = S^-1 * F;
-
-Vh [u, v];
-Ph p;
-
-int sizeV = Vh.ndof;
-int sizeP = Ph.ndof;
-
-u[] = sol(0 : sizeV-1);
-p[] = sol(sizeV : sizeV+sizeP-1);
-
-plot([u, v], coef=0.1, cmm="Numeric Solution (Block Solver)", nbiso=20, wait=true, value=true);
-plot(p, cmm="Numeric Pressure", fill=true, nbiso=20, wait=true);
-plot([vvx, vvy], coef=0.1, psi, value=true, cmm="Analytic Velocity / Streamlines", wait=true);
-
-Sh errU = sqrt((u - vvx)^2 + (v - vvy)^2);
-real L2error = sqrt(int2d(Th)(errU^2));
-cout << "L2 Error Norm = " << L2error << endl;
-
-int[int] Order = [1]; 
-
-savevtk("Batchelor_Cornerflow.vtu", Th, [u, v, 0], p, [vvx, vvy, 0], errU, 
-        dataname="Velocity Pressure Analytic_Velocity Velocity_Error", order=Order);
+    // Export for ParaView
+    fespace Sh(Th, P2);
+    Sh ex = vvx, ey = vvy, psi = psiEx;
+    Sh errU = sqrt((vx - vvx)^2 + (vy - vvy)^2);
+    int[int] Order = [1];
+    savevtk("Batchelor2D_case" + a + ".vtu", Th, [vx, vy, 0], p, [ex, ey, 0], psi, errU,
+            dataname="Velocity Pressure Analytic_Velocity Stream_Function Error",
+            order=Order);
+}
 ```
 
 **Listing A.2:** Batchelor's Cornerflow Problem - 3D ^lst-batchelor-3d
@@ -105,7 +127,7 @@ load "msh3"
 load "iovtk"
 
 real alpha = pi/4;       
-real U = -1.0;           
+real U = 1.0;            
 real L = 1.0;            
 real H = L * tan(alpha); 
 real Zmax = 0.5;         
@@ -136,8 +158,9 @@ func real r(real x, real y) {
     return sqrt(x^2 + (y - H)^2); 
 }
 
+// theta is measured from the slab (theta = 0) to the overriding plate (theta = alpha)
 func real theta(real x, real y) { 
-    return atan2(H-y, x); 
+    return alpha + atan2(y - H, x); 
 }
 
 real denom = alpha^2 - sin(alpha)^2;
@@ -151,14 +174,14 @@ func real exactU(real x, real y) {
     real rr = r(x,y);
     if(rr < 1e-6) return U; 
     real th = theta(x,y);
-    return vr(rr, th) * (x/rr) + vth(rr, th) * ((y-H)/rr);
+    return vr(rr, th) * (x/rr) - vth(rr, th) * ((y-H)/rr);
 }
 
 func real exactV(real x, real y) {
     real rr = r(x,y);
     if(rr < 1e-6) return 0;
     real th = theta(x,y);
-    return vr(rr, th) * ((y-H)/rr) + vth(rr, th) * (-x/rr);
+    return vr(rr, th) * ((y-H)/rr) + vth(rr, th) * (x/rr);
 }
 
 problem Stokes3D([u, v, w, p], [uu, vv, ww, pp])
@@ -186,6 +209,9 @@ cout << " Degrees of Freedom  : " << Vh.ndof * 3 + Ph.ndof << endl;
 cout << " Absolute L2 Error   : " << L2errorV << endl;
 cout << " Relative L2 Error   : " << RelL2errorV << endl;
 cout << "==========================================" << endl;
+
+int[int] Order = [1];
+savevtk("Batchelor3D.vtu", Th, [u, v, w], p, dataname="Velocity Pressure", order=Order);
 ```
 
 **Listing A.3:** Batchelor's Cornerflow Problem - 3D Angled Slab ^lst-batchelor-3dangled

@@ -1,0 +1,105 @@
+// Batchelor cornerflow in 2D for alpha = pi/4, pi/2, 3pi/4 (Table 5.2).
+// Run: FreeFem++ batchelor2d.edp -nw
+load "iovtk"
+
+real U = 1.0;                       // slab speed
+int n = 40;                         // boundary segments per unit length
+real[int] alphas = [pi/4, pi/2, 3*pi/4];
+
+// Current case: apex (ax, ay), unit slab direction (sx, sy), and sgn = +1 if
+// the overriding plate lies counterclockwise from the slab, -1 otherwise.
+real alpha, ax, ay, sx, sy, sgn;
+real Dl, Bc, Cc, Dc;                // Batchelor constants (A = 0)
+
+// Polar coordinates about the apex, theta measured from the slab
+func rx = x - ax;
+func ry = y - ay;
+func rr = max(sqrt(rx^2 + ry^2), 1e-14);
+func th = atan2(sgn*(sx*ry - sy*rx), sx*rx + sy*ry);
+// f(theta) and f'(theta); exact velocity u = f' e_r - f e_theta
+macro F(t)  (Bc*sin(t) + Cc*(t)*cos(t) + Dc*(t)*sin(t)) //
+macro DF(t) (Bc*cos(t) + Cc*(cos(t) - (t)*sin(t)) + Dc*(sin(t) + (t)*cos(t))) //
+func vvx = DF(th)*rx/rr + sgn*F(th)*ry/rr;
+func vvy = DF(th)*ry/rr - sgn*F(th)*rx/rr;
+func psiEx = rr*F(th);
+
+// Labels: 1 slab (moving), 4 overriding plate (fixed), 2-3 exact velocity
+real s2 = sqrt(2.0);
+border TriSlab(t=0, 1){ x=t; y=1-t; label=1; }        // pi/4: apex (0,1)
+border TriRight(t=0, 1){ x=1; y=t; label=2; }
+border TriPlate(t=1, 0){ x=t; y=1; label=4; }
+border TrapBottom(t=0, 2){ x=t; y=0; label=2; }       // 3pi/4: apex (1,1)
+border TrapSlab(t=0, 1){ x=2-t; y=t; label=1; }
+border TrapPlate(t=1, 0){ x=t; y=1; label=4; }
+border TrapLeft(t=1, 0){ x=0; y=t; label=3; }
+
+cout << "alpha     DoF     abs L2 error   rel L2 error" << endl;
+for (int a = 0; a < 3; a++) {
+    alpha = alphas[a];
+    mesh Th;
+    if (a == 0) {        // triangle, slab dips at 45 degrees
+        ax = 0; ay = 1; sx = 1/s2; sy = -1/s2; sgn = 1;
+        Th = buildmesh(TriSlab(lrint(n*s2)) + TriRight(n) + TriPlate(n));
+    } else if (a == 1) { // unit square: slab on the bottom, plate on the left
+        ax = 0; ay = 0; sx = 1; sy = 0; sgn = 1;
+        Th = square(n, n);
+    } else {             // trapezoid, slab dips at 45 degrees
+        ax = 1; ay = 1; sx = 1/s2; sy = -1/s2; sgn = -1;
+        Th = buildmesh(TrapBottom(2*n) + TrapSlab(lrint(n*s2))
+                       + TrapPlate(n) + TrapLeft(n));
+    }
+    Dl = alpha^2 - sin(alpha)^2;
+    Bc = U*alpha^2/Dl;
+    Cc = -U*sin(alpha)^2/Dl;
+    Dc = U*(sin(alpha)*cos(alpha) - alpha)/Dl;
+
+    fespace Vh(Th, [P2, P2]);
+    fespace Ph(Th, P1);
+
+    varf vK([vx, vy], [wx, wy])
+        = int2d(Th)(
+              dx(wx)*dx(vx) + dy(wy)*dy(vy)
+            + ((dy(wx) + dx(wy))*(dy(vx) + dx(vy)))/2
+        )
+        + on(2, 3, vx=vvx, vy=vvy)        // exact velocity
+        + on(1, vx=U*sx, vy=U*sy)         // subducting slab
+        + on(4, vx=0, vy=0);              // rigid overriding plate
+    varf vG([p], [wx, wy]) = int2d(Th)( -p*(dx(wx) + dy(wy)) );
+    varf vD([vx, vy], [q]) = int2d(Th)( -q*(dx(vx) + dy(vy)) );
+    real epsP = 1e-10;                    // pressure penalty (fixes the constant)
+    varf vM([p], [q]) = int2d(Th)( epsP*p*q );
+
+    matrix K = vK(Vh, Vh);
+    matrix G = vG(Ph, Vh);
+    matrix D = vD(Vh, Ph);
+    matrix M = vM(Ph, Ph);
+    real[int] rhsV = vK(0, Vh);
+    real[int] rhsP(Ph.ndof); rhsP = 0;
+    matrix S = [ [K, G],
+                 [D, M] ];
+    real[int] Fv = [rhsV, rhsP];
+    set(S, solver=sparsesolver);
+    real[int] sol = S^-1 * Fv;
+
+    Vh [vx, vy];
+    Ph p;
+    vx[] = sol(0 : Vh.ndof-1);
+    p[] = sol(Vh.ndof : Vh.ndof+Ph.ndof-1);
+
+    // Errors against the closed-form solution (no interpolation of the reference);
+    // qf9pT: interior points only (the exact velocity is undefined at the apex vertex)
+    real L2normAnalytic = sqrt( int2d(Th, qft=qf9pT)( vvx^2 + vvy^2 ) );
+    real L2errorV = sqrt( int2d(Th, qft=qf9pT)( (vx - vvx)^2 + (vy - vvy)^2 ) );
+    real RelL2errorV = L2errorV / L2normAnalytic;
+    cout << alpha << "  " << Vh.ndof + Ph.ndof << "  "
+         << L2errorV << "  " << RelL2errorV << endl;
+
+    // Export for ParaView
+    fespace Sh(Th, P2);
+    Sh ex = vvx, ey = vvy, psi = psiEx;
+    Sh errU = sqrt((vx - vvx)^2 + (vy - vvy)^2);
+    int[int] Order = [1];
+    savevtk("Batchelor2D_case" + a + ".vtu", Th, [vx, vy, 0], p, [ex, ey, 0], psi, errU,
+            dataname="Velocity Pressure Analytic_Velocity Stream_Function Error",
+            order=Order);
+}

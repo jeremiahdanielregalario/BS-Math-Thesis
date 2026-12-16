@@ -1,0 +1,91 @@
+// Batchelor cornerflow: 3D extrusion of the alpha = pi/4 wedge (Appendix A).
+// Run: FreeFem++ batchelor3d.edp -nw
+load "msh3"
+load "iovtk"
+
+real alpha = pi/4;       
+real U = 1.0;            
+real L = 1.0;            
+real H = L * tan(alpha); 
+real Zmax = 0.5;         
+
+border Hypotenuse(t=0, L){x=t; y=H*(1 - t/L); label=3;} 
+border Right(t=0, H){x=L; y=t; label=2;}                
+border Top(t=L, 0){x=t; y=H; label=1;}                  
+
+int n = 15;  
+int nz = 5;  
+
+mesh Th2 = buildmesh(Hypotenuse(n) + Right(n) + Top(n));
+
+int[int] rMid = [1, 1, 2, 2, 3, 3]; 
+int[int] rUp = [0, 4];   
+int[int] rDown = [0, 5]; 
+
+mesh3 Th = buildlayers(Th2, nz, zbound=[0., Zmax], labelmid=rMid, labelup=rUp, labeldown=rDown);
+
+fespace Vh(Th, P2);
+fespace Ph(Th, P1);
+
+Vh u, v, w;
+Vh uu, vv, ww;
+Ph p, pp;
+
+func real r(real x, real y) { 
+    return sqrt(x^2 + (y - H)^2); 
+}
+
+// theta is measured from the slab (theta = 0) to the overriding plate (theta = alpha)
+func real theta(real x, real y) { 
+    return alpha + atan2(y - H, x); 
+}
+
+real denom = alpha^2 - sin(alpha)^2;
+
+macro psi(r, th) ( (r*U/denom) * (alpha*(alpha-th)*sin(th) - th*sin(alpha)*sin(alpha-th)) ) //
+macro dfdth(th) ( alpha*( -sin(th) + (alpha-th)*cos(th) ) - sin(alpha)*( sin(alpha-th) - th*cos(alpha-th) ) ) //
+macro vr(r, th) ( (U/denom) * dfdth(th) ) //
+macro vth(r, th) ( -(U/denom) * (alpha*(alpha-th)*sin(th) - th*sin(alpha)*sin(alpha-th)) ) // 
+
+func real exactU(real x, real y) {
+    real rr = r(x,y);
+    if(rr < 1e-6) return U; 
+    real th = theta(x,y);
+    return vr(rr, th) * (x/rr) - vth(rr, th) * ((y-H)/rr);
+}
+
+func real exactV(real x, real y) {
+    real rr = r(x,y);
+    if(rr < 1e-6) return 0;
+    real th = theta(x,y);
+    return vr(rr, th) * ((y-H)/rr) + vth(rr, th) * (x/rr);
+}
+
+problem Stokes3D([u, v, w, p], [uu, vv, ww, pp])
+    = int3d(Th)(
+          dx(u)*dx(uu) + dy(u)*dy(uu) + dz(u)*dz(uu)
+        + dx(v)*dx(vv) + dy(v)*dy(vv) + dz(v)*dz(vv)
+        + dx(w)*dx(ww) + dy(w)*dy(ww) + dz(w)*dz(ww)
+        - p * (dx(uu) + dy(vv) + dz(ww))
+        - pp * (dx(u) + dy(v) + dz(w))
+        - 1e-8 * p * pp 
+    )
+    + on(1, 2, 3, 4, 5, u=exactU(x,y), v=exactV(x,y), w=0);
+
+Stokes3D;
+
+real L2normAnalytic = sqrt( int3d(Th)( exactU(x,y)^2 + exactV(x,y)^2 ) );
+real L2errorV = sqrt( int3d(Th)( (u - exactU(x,y))^2 + (v - exactV(x,y))^2 + w^2 ) );
+real RelL2errorV = L2errorV / L2normAnalytic;
+
+cout << "==========================================" << endl;
+cout << " 3D ERROR ANALYSIS" << endl;
+cout << "==========================================" << endl;
+cout << " Wedge Angle (alpha) : " << alpha << " radians" << endl;
+cout << " Degrees of Freedom  : " << Vh.ndof * 3 + Ph.ndof << endl;
+cout << " Absolute L2 Error   : " << L2errorV << endl;
+cout << " Relative L2 Error   : " << RelL2errorV << endl;
+cout << "==========================================" << endl;
+
+int[int] Order = [1];
+savevtk("Batchelor3D.vtu", Th, [u, v, w], p, dataname="Velocity Pressure", order=Order);

@@ -340,6 +340,7 @@ def extract_raw(s, store):
 def preprocess(s):
     s = replace_cmd(s, "resizebox", 3, lambda a: a[2])
     s = replace_cmd(s, "texorpdfstring", 2, lambda a: a[0])
+    s = replace_cmd(s, "setlength", 2, lambda a: "")  # layout only
     s = replace_cmd(s, "renewcommand", 2, lambda a: "")
     s = replace_cmd(s, "captionsetup", 1, lambda a: "")
     return s

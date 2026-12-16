@@ -89,16 +89,16 @@ for (int a = 0; a < 4; a++) {
         fespace Wh(Th, [P2, P2, P1]);
         Wh [ux, uy, p];
         stokesSolve(Th, Wh, ux, uy, p)
-        real L2  = sqrt(int2d(Th, qft=qf7pT)( (ux - uex)^2 + (uy - vex)^2 ));
-        real nrm = sqrt(int2d(Th, qft=qf7pT)( uex^2 + vex^2 ));
-        real L2a = sqrt(int2d(Th, qft=qf7pT)( chi*((ux - uex)^2 + (uy - vex)^2) ));
-        real H1a = sqrt(int2d(Th, qft=qf7pT)( chi*((dx(ux) - uxx)^2 + (dy(ux) - uxy)^2
+        real L2  = sqrt(int2d(Th, qft=qf9pT)( (ux - uex)^2 + (uy - vex)^2 ));
+        real nrm = sqrt(int2d(Th, qft=qf9pT)( uex^2 + vex^2 ));
+        real L2a = sqrt(int2d(Th, qft=qf9pT)( chi*((ux - uex)^2 + (uy - vex)^2) ));
+        real H1a = sqrt(int2d(Th, qft=qf9pT)( chi*((dx(ux) - uxx)^2 + (dy(ux) - uxy)^2
                                                  + (dx(uy) - vxx)^2 + (dy(uy) - vxy)^2) ));
         // pressure is defined up to a constant: compare after removing means on r > rho
-        real areaA = int2d(Th)( chi );
-        real pm  = int2d(Th, qft=qf7pT)( chi*p )/areaA;
-        real pem = int2d(Th, qft=qf7pT)( chi*pex )/areaA;
-        real PL2 = sqrt(int2d(Th, qft=qf7pT)( chi*((p - pm) - (pex - pem))^2 ));
+        real areaA = int2d(Th, qft=qf9pT)( chi );   // same rule as below, so the pressure constant cancels
+        real pm  = int2d(Th, qft=qf9pT)( chi*p )/areaA;
+        real pem = int2d(Th, qft=qf9pT)( chi*pex )/areaA;
+        real PL2 = sqrt(int2d(Th, qft=qf9pT)( chi*((p - pm) - (pex - pem))^2 ));
         fespace P0a(Th, P0);
         P0a hK = hTriangle;
         real h = hK[].max;
@@ -130,8 +130,8 @@ for (int a = 0; a < 3; a++) {
         stokesSolve(Thf, Whf, uxf, uyf, pf)
         fespace Vf(Thf, P2);
         Vf ucf = uxc, vcf = uyc;     // coarse solution interpolated onto the fine mesh
-        real L2 = sqrt(int2d(Thf, qft=qf7pT)( (ucf - uxf)^2 + (vcf - uyf)^2 ));
-        real H1 = sqrt(int2d(Thf, qft=qf7pT)( (dx(ucf) - dx(uxf))^2 + (dy(ucf) - dy(uxf))^2
+        real L2 = sqrt(int2d(Thf, qft=qf9pT)( (ucf - uxf)^2 + (vcf - uyf)^2 ));
+        real H1 = sqrt(int2d(Thf, qft=qf9pT)( (dx(ucf) - dx(uxf))^2 + (dy(ucf) - dy(uxf))^2
                                             + (dx(vcf) - dx(uyf))^2 + (dy(vcf) - dy(uyf))^2 ));
         fespace P0b(Thc, P0);
         P0b hK = hTriangle;
@@ -151,7 +151,7 @@ fespace Wh(Th, [P2, P2, P1]);
 Wh [ux, uy, p];
 stokesSolve(Th, Wh, ux, uy, p)
 fespace P0h(Th, P0);
-varf vErr(unused, w) = int2d(Th, qft=qf7pT)( ((ux - uex)^2 + (uy - vex)^2)/area*w );
+varf vErr(unused, w) = int2d(Th, qft=qf9pT)( ((ux - uex)^2 + (uy - vex)^2)/area*w );
 P0h e2;
 e2[] = vErr(0, P0h);                 // mean of |u_h - u|^2 on each triangle
 ofstream out("results/partC_errormap_pi2_n16.dat");

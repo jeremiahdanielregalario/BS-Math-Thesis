@@ -1007,7 +1007,7 @@ The stream function $\psi(r, \theta)$ projected onto the finite element space is
 \begin{align}
     \psi(r, \theta) &= C r \mathrm{U} \left( \frac{\pi^2}{4} \sin\theta - \frac{\pi}{2} \theta \sin\theta - \theta \cos\theta \right),
 \end{align}
-where $\mathrm{U}$ represents the boundary kinematic velocity magnitude. By assigning this expression to a $\mathbb{P}_2$ finite element function, FreeFEM++ automatically interpolates this exact continuous solution onto our discrete nodal basis, as shown in Listing \ref{lst:stream_function}.
+where $\mathrm{U}$ represents the boundary kinematic velocity magnitude. By assigning this expression to a $\mathbb{P}_2$ finite element function, FreeFEM++ automatically interpolates this exact continuous solution onto our discrete nodal basis, as shown in Listing \ref{lst:stream_function}. The interpolated $\psi$ is used only to draw streamlines. The exact velocity, which serves as boundary data and as the reference for the error, is evaluated from its closed form (Listing~\ref{lst:batchelor_cornerflow}); differentiating the interpolant would add its interpolation error to the reference solution.
 
 \begin{ff}[label=lst:stream_function]{Analytical Stream Function Definition in FreeFEM++}
 real C = 1.0 / (0.25*pi^2 - 1.0);
@@ -1186,18 +1186,21 @@ Figure \ref{fig:cornerflow_result} visualizes the resulting steady-state velocit
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=3.5in]{Figures/batchelorrr-01.png}
-    \caption[Numerical solution of Batchelor's Cornerflow Model for a mantle wedge]{Numerical solution of Batchelor's Cornerflow Model for a mantle wedge with opening angle $\alpha = \pi/2$ and boundary velocity $\mathrm{U}=1$. The streamlines and vector arrows illustrate the circulating corner flow induced by the subducting slab (bottom boundary, $\Gamma_1$), while the color map indicates the spatial distribution of the velocity magnitude ($|v|$). Check Listing \ref{lst:batchelor_cornerflow}.}
+    \caption[Numerical solution of Batchelor's Cornerflow Model for a mantle wedge]{Numerical solution of Batchelor's Cornerflow Model for a mantle wedge with opening angle $\alpha = \pi/2$ and boundary velocity $\mathrm{U}=1$. The streamlines and vector arrows illustrate the circulating corner flow induced by the subducting slab (bottom boundary, $\Gamma_1$), while the color map indicates the spatial distribution of the velocity magnitude ($|v|$). Check Listing \ref{lst:batchelor_block}.}
     \label{fig:cornerflow_result}
 \end{figure}
 
 
 
 \section{Batchelor's Model on Varying Wedge Angle}
+\label{sec:varying_angle}
 
 
 To accurately capture the complexities of the mantle wedge domain, including the potentially curved boundaries and corner singularities, we utilize an isoparametric finite element formulation. The computational domain is discretized using reference element transformations to map to physical space. For triangular meshes, we employ affine mappings from a standard straight-edged reference triangle to a general 3-node element for linear ($\mathbb{P}_1$) interpolations. To support higher-order quadratic ($\mathbb{P}_2$) interpolations and conform to non-linear geometric constraints, we utilize mappings from a 6-node reference triangle to a curved 6-node physical element.
 
 To further investigate the versatility and robustness of our numerical implementation, we evaluate the Batchelor cornerflow model under varying geometric constraints. In all simulations, the flow is driven entirely by a constant kinematic subducting slab velocity of $\mathrm{U} = 1$.
+
+The computational domains are those shown in Figures~\ref{fig:cornerflow_result} and~\ref{fig:corner_flow_2d}. For $\alpha = \pi/2$ it is the unit square, with the slab on the bottom edge and the overriding plate on the left edge. For $\alpha = \pi/4$ it is the triangle with vertices $(0,1)$, $(1,0)$ and $(1,1)$: the apex is $(0,1)$, the slab is the edge from $(0,1)$ to $(1,0)$ and the overriding plate is the top edge. For $\alpha = 3\pi/4$ it is the trapezoid with vertices $(0,0)$, $(2,0)$, $(1,1)$ and $(0,1)$: the apex is $(1,1)$, the slab is the edge from $(1,1)$ to $(2,0)$ and the overriding plate is the top edge. On the remaining edges the exact Batchelor velocity is prescribed. The square is meshed with \texttt{square(n,n)} and the other two domains with \texttt{buildmesh}, using $n = 40$ boundary segments per unit length, and all three cases are solved with Taylor--Hood $\mathbb{P}_2$--$\mathbb{P}_1$ elements by the script in Listing~\ref{lst:batchelor_block}.
 
 \subsection{Right-Angle Wedge Baseline (\texorpdfstring{$\alpha = \pi/2$}{alpha = pi/2})}
 We first establish a baseline scenario featuring an orthogonal corner geometry. As illustrated in Figure \ref{fig:cornerflow_result}, the streamlines and directional arrows clearly depict the primary circulating corner flow induced by the motion of the subducting slab along the bottom boundary. The spatial distribution of the velocity magnitude indicates that the fastest flow is concentrated directly adjacent to the subducting slab, with the return flow velocity gradually decaying toward the top boundary and the wedge interior. The fluid makes a smooth, continuous turn at the apex to feed the return flow.
@@ -1214,7 +1217,7 @@ We first establish a baseline scenario featuring an orthogonal corner geometry. 
     \centering
     \includegraphics[width=1\textwidth]{Figures/twowedge-06.png}
     \vspace{-2em}
-    \caption[2D numerical solutions of the Batchelor cornerflow model rendered in ParaView.]{2D numerical solutions of the Batchelor cornerflow model rendered in ParaView. The colormap denotes the velocity magnitude ($|v|$), overlaid with white streamlines and directional arrows. (a) Flow in a wide mantle wedge with $\alpha = 3\pi/4$. (b) Flow in an acute mantle wedge with $\alpha = \pi/4$. Both cases are driven by a constant subducting slab velocity $\mathrm{U} = 1$. Check Listing \ref{lst:batchelor_cornerflow}.}
+    \caption[2D numerical solutions of the Batchelor cornerflow model rendered in ParaView.]{2D numerical solutions of the Batchelor cornerflow model rendered in ParaView. The colormap denotes the velocity magnitude ($|v|$), overlaid with white streamlines and directional arrows. (a) Flow in a wide mantle wedge with $\alpha = 3\pi/4$. (b) Flow in an acute mantle wedge with $\alpha = \pi/4$. Both cases are driven by a constant subducting slab velocity $\mathrm{U} = 1$. Check Listing \ref{lst:batchelor_block}.}
     \label{fig:corner_flow_2d}
 \end{figure}
 
@@ -1291,15 +1294,15 @@ Computing these norms on a sequence of meshes for each wedge angle turns them in
 
 \begin{table}[htpb]
     \centering
-    \caption[Numerical error analysis of the velocity field]{Numerical error analysis of the velocity field compared to the Batchelor analytical solution for varying wedge angles ($\alpha$) with mesh size $n=40$.}
+    \caption[Numerical error analysis of the velocity field]{Numerical error analysis of the velocity field compared to the Batchelor analytical solution for varying wedge angles ($\alpha$), on the domains described in Section~\ref{sec:varying_angle} with $n=40$ boundary segments per unit length (Listing~\ref{lst:batchelor_block}).}
     \label{tab:error_analysis}
     \begin{tabular}{lccc}
         \toprule
         \textbf{$\alpha$} & \textbf{Degrees of Freedom} & \textbf{Absolute $L^2$ Error} & \textbf{Relative $L^2$ Error} \\
         \midrule
-        $\pi/4$   & 12351  & 0.00876533 & 0.0349518 \\
-        $\pi/2$   & 17449 & 0.00746545 & 0.0183470 \\
-        $3\pi/4$  & 13174 & 0.00616205 & 0.0106247 \\
+        $\pi/4$   & 8324  & 0.00596095 & 0.0199953 \\
+        $\pi/2$   & 14803 & 0.00337266 & 0.0082890 \\
+        $3\pi/4$  & 24526 & 0.00312715 & 0.0049292 \\
         \bottomrule
     \end{tabular}
 \end{table}
@@ -1323,7 +1326,7 @@ so $u \notin H^1(\Omega_\alpha)$, even though $u$ is bounded. The same computati
 
 This predicts the behaviour of the error. In the elements next to the apex the error is of order one, and these elements cover an area of order $h^2$, so the global error satisfies $\|u - u_h\|_{L^2(\Omega)} = O(h)$. Away from the apex the solution is smooth, so on $\Omega_\rho = \Omega \cap \{r > \rho\}$ one expects the optimal rates $O(h^3)$ for the velocity in $L^2$, $O(h^2)$ in the $H^1$ seminorm and $O(h^2)$ for the pressure in $L^2$, provided the singularity does not pollute the solution far from the apex.
 
-\paragraph{Results.} Table~\ref{tab:refine_global} and Figure~\ref{fig:convergence}(a) confirm the first prediction: for every angle and both domains the global $L^2$ error halves when $h$ halves, an observed order of $1.00$ on the finest meshes. The relative errors of 1--3.5\% in Table~\ref{tab:error_analysis} are therefore not a defect of the solver but the expected effect of the singularity at the mesh used there. Table~\ref{tab:refine_away} and Figure~\ref{fig:convergence}(b) confirm the second: on $\Omega_{0.25}$ the velocity converges at orders between $2.6$ and $3.5$ in $L^2$ (theory: $3$) and close to $2$ in $H^1$, and the pressure at order $2$ or better, which are the optimal Taylor--Hood rates. The singularity limits the accuracy only in a neighbourhood of the apex. Figure~\ref{fig:errormap} shows where the error lives: on the $16 \times 16$ mesh the largest element-wise errors, about $0.13$, occur in the two elements touching the apex; for $r > 0.5$ the error is at most $3 \times 10^{-4}$, more than two orders of magnitude smaller, and it falls to $2 \times 10^{-6}$ in the far corner.
+\paragraph{Results.} Table~\ref{tab:refine_global} and Figure~\ref{fig:convergence}(a) confirm the first prediction: for every angle and both domains the global $L^2$ error halves when $h$ halves, an observed order of $1.00$ on the finest meshes. The relative errors of 0.5--2\% in Table~\ref{tab:error_analysis}, largest for the acute wedge, are therefore not a defect of the solver but the expected effect of the singularity at the mesh used there. Table~\ref{tab:refine_away} and Figure~\ref{fig:convergence}(b) confirm the second: on $\Omega_{0.25}$ the velocity converges at orders between $2.6$ and $3.5$ in $L^2$ (theory: $3$) and close to $2$ in $H^1$, and the pressure at order $2$, which are the optimal Taylor--Hood rates. The singularity limits the accuracy only in a neighbourhood of the apex. Figure~\ref{fig:errormap} shows where the error lives: on the $16 \times 16$ mesh the largest element-wise errors, about $0.11$, occur in the two elements touching the apex; for $r > 0.5$ the error is at most $3 \times 10^{-4}$, more than two orders of magnitude smaller, and it falls to $2 \times 10^{-6}$ in the far corner.
 
 \begin{table}[htbp]
     \centering
@@ -1334,29 +1337,29 @@ This predicts the behaviour of the error. In the elements next to the apex the e
     \toprule
     Domain & $\alpha$ & $n$ & DoF & $\|u-u_h\|_{L^2(\Omega)}$ & rate & relative \\
     \midrule
-    sector & $\pi/4$ & 8 & 310 & $3.06\times 10^{-2}$ & -- & 12.91\% \\
-     &  & 16 & 1173 & $1.40\times 10^{-2}$ & 1.13 & 5.90\% \\
-     &  & 32 & 4379 & $7.51\times 10^{-3}$ & 0.90 & 3.16\% \\
-     &  & 64 & 16927 & $3.75\times 10^{-3}$ & 1.00 & 1.58\% \\
-     &  & 128 & 66861 & $1.88\times 10^{-3}$ & 1.00 & 0.79\% \\
+    sector & $\pi/4$ & 8 & 310 & $3.05\times 10^{-2}$ & -- & 12.85\% \\
+     &  & 16 & 1173 & $1.39\times 10^{-2}$ & 1.13 & 5.87\% \\
+     &  & 32 & 4379 & $7.47\times 10^{-3}$ & 0.90 & 3.14\% \\
+     &  & 64 & 16927 & $3.73\times 10^{-3}$ & 1.00 & 1.57\% \\
+     &  & 128 & 66861 & $1.87\times 10^{-3}$ & 1.00 & 0.79\% \\
     \midrule
-    sector & $\pi/2$ & 8 & 611 & $3.12\times 10^{-2}$ & -- & 8.34\% \\
-     &  & 16 & 2238 & $1.56\times 10^{-2}$ & 1.00 & 4.15\% \\
-     &  & 32 & 8649 & $7.97\times 10^{-3}$ & 0.96 & 2.13\% \\
-     &  & 64 & 34465 & $3.96\times 10^{-3}$ & 1.01 & 1.06\% \\
-     &  & 128 & 135664 & $1.98\times 10^{-3}$ & 1.00 & 0.53\% \\
+    sector & $\pi/2$ & 8 & 611 & $3.09\times 10^{-2}$ & -- & 8.26\% \\
+     &  & 16 & 2238 & $1.54\times 10^{-2}$ & 1.00 & 4.11\% \\
+     &  & 32 & 8649 & $7.89\times 10^{-3}$ & 0.96 & 2.11\% \\
+     &  & 64 & 34465 & $3.92\times 10^{-3}$ & 1.01 & 1.05\% \\
+     &  & 128 & 135664 & $1.97\times 10^{-3}$ & 1.00 & 0.52\% \\
     \midrule
-    sector & $3\pi/4$ & 8 & 851 & $1.40\times 10^{-2}$ & -- & 2.61\% \\
-     &  & 16 & 3256 & $6.94\times 10^{-3}$ & 1.01 & 1.29\% \\
-     &  & 32 & 12280 & $3.87\times 10^{-3}$ & 0.84 & 0.72\% \\
-     &  & 64 & 49449 & $1.75\times 10^{-3}$ & 1.15 & 0.33\% \\
-     &  & 128 & 195645 & $8.79\times 10^{-4}$ & 0.99 & 0.16\% \\
+    sector & $3\pi/4$ & 8 & 851 & $1.20\times 10^{-2}$ & -- & 2.24\% \\
+     &  & 16 & 3256 & $5.92\times 10^{-3}$ & 1.02 & 1.10\% \\
+     &  & 32 & 12280 & $3.33\times 10^{-3}$ & 0.83 & 0.62\% \\
+     &  & 64 & 49449 & $1.50\times 10^{-3}$ & 1.16 & 0.28\% \\
+     &  & 128 & 195645 & $7.53\times 10^{-4}$ & 0.99 & 0.14\% \\
     \midrule
-    square & $\pi/2$ & 8 & 659 & $1.88\times 10^{-2}$ & -- & 4.63\% \\
-     &  & 16 & 2467 & $9.41\times 10^{-3}$ & 1.00 & 2.31\% \\
-     &  & 32 & 9539 & $4.71\times 10^{-3}$ & 1.00 & 1.16\% \\
-     &  & 64 & 37507 & $2.35\times 10^{-3}$ & 1.00 & 0.58\% \\
-     &  & 128 & 148739 & $1.18\times 10^{-3}$ & 1.00 & 0.29\% \\
+    square & $\pi/2$ & 8 & 659 & $1.69\times 10^{-2}$ & -- & 4.14\% \\
+     &  & 16 & 2467 & $8.43\times 10^{-3}$ & 1.00 & 2.07\% \\
+     &  & 32 & 9539 & $4.22\times 10^{-3}$ & 1.00 & 1.04\% \\
+     &  & 64 & 37507 & $2.11\times 10^{-3}$ & 1.00 & 0.52\% \\
+     &  & 128 & 148739 & $1.05\times 10^{-3}$ & 1.00 & 0.26\% \\
     \bottomrule
     \end{tabular}
 \end{table}
@@ -1371,10 +1374,10 @@ This predicts the behaviour of the error. In the elements next to the apex the e
     \toprule
     Domain & $\alpha$ & $\|u-u_h\|_{L^2(\Omega_\rho)}$ & rate & $|u-u_h|_{H^1(\Omega_\rho)}$ & rate & $\|p-p_h\|_{L^2(\Omega_\rho)}$ & rate \\
     \midrule
-    sector & $\pi/4$ & $6.35\times 10^{-7}$ & 3.00 & $6.30\times 10^{-4}$ & 1.99 & $4.78\times 10^{-4}$ & 3.06 \\
-    sector & $\pi/2$ & $1.44\times 10^{-6}$ & 2.65 & $2.37\times 10^{-4}$ & 1.93 & $1.16\times 10^{-4}$ & 2.05 \\
-    sector & $3\pi/4$ & $9.64\times 10^{-7}$ & 2.72 & $1.61\times 10^{-4}$ & 2.03 & $6.94\times 10^{-5}$ & 2.17 \\
-    square & $\pi/2$ & $4.58\times 10^{-7}$ & 3.50 & $2.71\times 10^{-4}$ & 2.01 & $1.02\times 10^{-4}$ & 1.95 \\
+    sector & $\pi/4$ & $6.36\times 10^{-7}$ & 3.00 & $6.30\times 10^{-4}$ & 2.00 & $2.45\times 10^{-4}$ & 1.98 \\
+    sector & $\pi/2$ & $1.44\times 10^{-6}$ & 2.65 & $2.37\times 10^{-4}$ & 1.93 & $8.80\times 10^{-5}$ & 1.98 \\
+    sector & $3\pi/4$ & $9.64\times 10^{-7}$ & 2.72 & $1.61\times 10^{-4}$ & 2.03 & $5.20\times 10^{-5}$ & 1.99 \\
+    square & $\pi/2$ & $4.58\times 10^{-7}$ & 3.50 & $2.71\times 10^{-4}$ & 2.01 & $8.96\times 10^{-5}$ & 2.00 \\
     \bottomrule
     \end{tabular}
 \end{table}
