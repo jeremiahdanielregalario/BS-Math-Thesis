@@ -1,0 +1,7 @@
+/* Callout styles for thesis results (enabled in Settings → Appearance → CSS snippets) */
+.callout[data-callout="theorem"]     { --callout-color: 68, 120, 196;  --callout-icon: lucide-sigma; }
+.callout[data-callout="lemma"]       { --callout-color: 110, 132, 200; --callout-icon: lucide-puzzle; }
+.callout[data-callout="corollary"]   { --callout-color: 110, 132, 200; --callout-icon: lucide-git-branch; }
+.callout[data-callout="proposition"] { --callout-color: 68, 120, 196;  --callout-icon: lucide-scale; }
+.callout[data-callout="definition"]  { --callout-color: 46, 160, 67;   --callout-icon: lucide-book-open; }
+.callout[data-callout="proof"]       { --callout-color: 130, 130, 130; --callout-icon: lucide-square-check; }

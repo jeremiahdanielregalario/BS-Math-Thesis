@@ -1,0 +1,11 @@
+{
+  "userIgnoreFilters": [
+    "Thesis-docs/",
+    "tools/"
+  ],
+  "attachmentFolderPath": "Figures",
+  "newFileLocation": "folder",
+  "newFileFolderPath": "notes",
+  "alwaysUpdateLinks": true,
+  "showUnsupportedFiles": false
+}

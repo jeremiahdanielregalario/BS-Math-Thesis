@@ -70,6 +70,15 @@ desktop.ini
 .vscode/
 .idea/
 *.sublime-workspace
+__pycache__/
+
+# Obsidian: share the vault settings in .obsidian/, ignore per-user state
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache
+.obsidian/plugins/
+.obsidian/community-plugins.json
+.trash/
 
 # ---------------------------------------------------------------
 # Secrets / local config (never commit)

@@ -40,7 +40,29 @@ The verified solver is then extended to geologically realistic boundaries. It ru
 ├── old.sty               # Older version of the thesis style (not loaded)
 ├── updlogo.png           # UP Diliman logo for the title page
 ├── Content/              # Chapters and appendices
-└── Figures/              # Figures (PNG/JPEG)
+├── Figures/              # Figures (PNG/JPEG)
+├── notes/                # Obsidian vault notes, generated from the LaTeX source
+├── .obsidian/            # Shared Obsidian settings (graph colors, callout styles)
+└── tools/tex2obsidian.py # Regenerates notes/ from the LaTeX source
+```
+
+## Obsidian vault
+
+The repository doubles as an [Obsidian](https://obsidian.md) vault for reading and studying the thesis as linked notes. Open the repository folder as a vault (**Open folder as vault**), then start at `notes/Home.md`.
+
+- **Chapters and sections:** one note per chapter and section, with math rendered and ← → links for reading in order.
+- **Cross-references:** equation, figure, table, listing and theorem numbers are links to their targets, using the thesis numbering.
+- **Theorems and lemmas** (`notes/Results/`): one note each, with its proof, embedded where it appears in the text.
+- **Glossary** (`notes/Concepts/`): a note for each term the thesis defines, quoting the defining passage. Backlinks show where else it's used.
+- **References** (`notes/References/`): a note for each cited work with its BibTeX entry. Citations in the text link to them.
+- **Indexes:** Theorems and Results, Glossary, List of Figures, List of Listings, Bibliography.
+
+TikZ diagrams are kept as `tikz` code blocks. Install the **TikZJax** community plugin to see them drawn.
+
+The notes are generated, so edit the LaTeX and regenerate rather than editing `notes/` by hand (regenerating overwrites it):
+
+```bash
+python3 tools/tex2obsidian.py
 ```
 
 ## Building the PDF

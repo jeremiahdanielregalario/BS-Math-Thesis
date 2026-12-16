@@ -1,0 +1,37 @@
+{
+  "search": "path:notes",
+  "showTags": false,
+  "showAttachments": false,
+  "hideUnresolved": true,
+  "showOrphans": true,
+  "colorGroups": [
+    {
+      "query": "path:notes/Results",
+      "color": {
+        "a": 1,
+        "rgb": 4486852
+      }
+    },
+    {
+      "query": "path:notes/Concepts",
+      "color": {
+        "a": 1,
+        "rgb": 3055683
+      }
+    },
+    {
+      "query": "path:notes/References",
+      "color": {
+        "a": 1,
+        "rgb": 14251782
+      }
+    },
+    {
+      "query": "tag:#thesis/chapter",
+      "color": {
+        "a": 1,
+        "rgb": 9323693
+      }
+    }
+  ]
+}
