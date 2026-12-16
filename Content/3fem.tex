@@ -724,7 +724,7 @@ Let the continuous source term be given by $$f(x) = \frac{1}{4} \pi^2 \sin{\left
 \end{align}
 Equation \eqref{eq:bd1} is a Dirichlet boundary condition fixing the temperature at the left boundary, while Equation \eqref{eq:bd2} is a Neumann boundary condition imposing a symmetry plane (zero heat flux) at the right boundary. The exact analytical solution for this specific configuration is $$u(x) = \sin \left(\frac{\pi x}{2}\right).$$
 
-To derive the weak form, we define our solution and test space as the Sobolev space $V = H^1_0((0,1)) = \{ v \in H^1((0,1)) : v(0) = v(1) = 0 \}$. Multiplying Eq.~\eqref{eq:poisson1d_strong} by an arbitrary test function $v \in V$ and integrating over the domain yields:
+To derive the weak form, we define our solution and test space as the Sobolev space $V = H^1_0((0,1)) = \{ v \in H^1((0,1)) : v(0) = v(1) = 0 \}$. Multiplying Eq.~\eqref{eq:poisson} by an arbitrary test function $v \in V$ and integrating over the domain yields:
 \begin{equation}
     -\int_0^1 u''(x)v(x)\,\mathrm{d}x = \int_0^1 f(x)v(x)\,\mathrm{d}x.
 \end{equation}
