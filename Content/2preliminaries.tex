@@ -156,7 +156,7 @@ When this holds, we write $\partial_i u := v$. This concept generalizes naturall
 For consistency, the zero-th order derivative is defined as the function itself, $\partial^{(0,\dots, 0)} u := u$. A crucial property of the weak derivative is that, when it exists, it is unique up to a set of measure zero. We formally state and prove this below.
 
 \begin{theorem}[Uniqueness]
-    Let $u \in L^1(\Omega)$. If $u$ has a weak $\alpha$-th partial derivative, then it is uniquely defined.
+    Let $\Omega \subseteq \mathbb{R}^n$ be open and $u \in L^1_\text{loc}(\Omega)$. If $u$ has a weak $\alpha$-th partial derivative, then it is unique up to a set of measure zero.
 \end{theorem}
 
 \begin{proof}
@@ -164,7 +164,7 @@ For consistency, the zero-th order derivative is defined as the function itself,
     \begin{equation*}
         \int_\Omega v_1 \varphi  = (-1)^{|\alpha|} \int_{\Omega} u \partial^{\alpha} \varphi = \int_{\Omega} v_2 \varphi, \quad \forall \varphi \in C^\infty_0 (\Omega). 
     \end{equation*}
-    Rearranging this yields $\int_\Omega (v_1 - v_2) \varphi = 0$ for all $\varphi \in C^\infty_0 (\Omega)$. By the vanishing integral property (Theorem \ref{thm:vanishing}), it follows that $v_1 - v_2 = 0$ a.e. in $\Omega$. Thus, $v_1 = v_2$ in $L^1 (\Omega)$, confirming uniqueness.
+    Rearranging this yields $\int_\Omega (v_1 - v_2) \varphi = 0$ for all $\varphi \in C^\infty_0 (\Omega)$. By the vanishing integral property (Lemma \ref{thm:vanishing}), it follows that $v_1 - v_2 = 0$ a.e. in $\Omega$. Thus, $v_1 = v_2$ in $L^1_\text{loc} (\Omega)$, confirming uniqueness.
 \end{proof}
 
 To illustrate these concepts, let us look at two one-dimensional examples on the domain $\Omega = (-1,1)$. The first demonstrates how a continuous, non-differentiable function can possess a weak derivative, while the second shows that discontinuous functions (with jumps) fail to have weak derivatives in $L^1_\text{loc}$.
@@ -200,9 +200,9 @@ To illustrate these concepts, let us look at two one-dimensional examples on the
             \begin{equation*}
                 \int_{-1}^1 v \varphi = - \int_{-1}^1 u \partial_x \varphi = \int_{-1}^0 \partial_x \varphi - \int_{0}^1 x \partial_x \varphi = \varphi(0) + \int_0^1 \varphi.
             \end{equation*}
-            Consider a sequence of test functions $\{\varphi_n\}_{n \in \mathbb{N}} \subset C^\infty_0 (\Omega)$ constructed such that $0 \leq \varphi_n(x) \leq 1$ for all $x \in \Omega$, $\varphi_n(0) = 1$, and $\varphi_n \to 0$ a.e. in $\Omega$. 
+            Consider a sequence of test functions $\{\varphi_n\}_{n \in \mathbb{N}} \subset C^\infty_0 (\Omega)$ constructed such that $\operatorname{supp} \varphi_n \subseteq [-\frac{1}{2}, \frac{1}{2}]$, $0 \leq \varphi_n(x) \leq 1$ for all $x \in \Omega$, $\varphi_n(0) = 1$, and $\varphi_n \to 0$ a.e. in $\Omega$. 
 
-            To apply Lebesgue's Dominated Convergence Theorem (Theorem \ref{thm:LDCT}), we choose appropriate dominating functions. On the interval $(0,1)$, we can use $g_1(x) \equiv 1 \in L^1((0,1))$, allowing us to evaluate the integral as $\lim_{n \to \infty}\int_{(0,1)} \varphi_n = \int_{(0,1)} 0 = 0$. For the integral involving $v$, let $K = \overline{\bigcup_{n \in \mathbb{N}} \text{supp } \varphi_n} \subseteq \Omega$. Since $v \in L^1_{\text{loc}}(\Omega)$, $|v|$ is integrable on $K$. Because $0 \leq |v \varphi_n| \leq |v|$ and $v \varphi_n \to 0$ on $K$, we can use $g_2 = |v|$ as our dominating function. 
+            To apply Lebesgue's Dominated Convergence Theorem (Theorem \ref{thm:LDCT}), we choose appropriate dominating functions. On the interval $(0,1)$, we can use $g_1(x) \equiv 1 \in L^1((0,1))$, allowing us to evaluate the integral as $\lim_{n \to \infty}\int_{(0,1)} \varphi_n = \int_{(0,1)} 0 = 0$. For the integral involving $v$, let $K = \overline{\bigcup_{n \in \mathbb{N}} \text{supp } \varphi_n} \subseteq [-\frac{1}{2}, \frac{1}{2}]$, a compact subset of $\Omega$. Since $v \in L^1_{\text{loc}}(\Omega)$, $|v|$ is integrable on $K$. Because $0 \leq |v \varphi_n| \leq |v|$ and $v \varphi_n \to 0$ on $K$, we can use $g_2 = |v|$ as our dominating function. 
             
             Taking the limit as $n \to \infty$ on our initial assumption equation yields:
             \begin{equation*}
@@ -247,7 +247,7 @@ Another key operator is the divergence. Given a vector field $u: \Omega \subsete
 \[
     \nabla \cdot u := \text{tr}(\nabla u) =  \sum_{i=1}^n \partial_{i} u_i.
 \]
-Similarly, for $u: \Omega \subseteq \mathbb{R}^n \to \mathbb{R}^3$, represented as $u = \begin{bmatrix} u_1 & u_2 & u_3 \end{bmatrix}^\top,$ the \emph{curl} of $u$ is defined via the formal cross product of the nabla operator and $u$.  $$    \nabla \times u := \begin{vmatrix} 
+Similarly, for $u: \Omega \subseteq \mathbb{R}^3 \to \mathbb{R}^3$, represented as $u = \begin{bmatrix} u_1 & u_2 & u_3 \end{bmatrix}^\top,$ the \emph{curl} of $u$ is defined via the formal cross product of the nabla operator and $u$.  $$    \nabla \times u := \begin{vmatrix} 
         \hat{\imath} & \hat{\jmath} & \hat{k} \\ 
         \partial_{1} & \partial_{2} & \partial_{3} \\ 
         u_1 & u_2 & u_3 
@@ -341,7 +341,7 @@ To illustrate, taking $m = 1$ and $p = 2$ yields the space of functions that are
 A crucial property of Sobolev spaces, particularly $H^1(\Omega)$, is that they permit the generalization of classical integration by parts. In the context of the finite element method, this allows us to transfer spatial derivatives from an unknown trial function to a smooth test function, effectively lowering the differentiability requirements of our solution. This operation relies on the Gauss-Green formula, which connects the behavior of a function within the interior of the domain to its boundary.
 
 \begin{theorem}[Gauss-Green's Formula]
-Let $\Omega \subseteq \mathbb{R}^d$ and $u, v \in H^1 (\Omega)$ and let $\hat{n} =\begin{bmatrix}
+Let $\Omega \subseteq \mathbb{R}^d$ be a bounded Lipschitz domain (see Section~\ref{sec:domain_discretization}) and $u, v \in H^1 (\Omega)$ and let $\hat{n} =\begin{bmatrix}
     n_1 & \cdots & n_d
 \end{bmatrix}^\top \in \mathbb{R}^d$ be the outward-pointing unit normal vector to the boundary $\partial \Omega$. Then, for any spatial direction $i \in \{1, \dots, d\}$,
 \[

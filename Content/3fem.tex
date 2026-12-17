@@ -493,7 +493,7 @@ In this study, the  {computational framework employs the Finite Element Method (
 
 To solve partial differential equations numerically using FEM, the continuous physical domain must be approximated by a discrete computational mesh. This section outlines the geometric prerequisites for domain discretization. We begin by defining bounded Lipschitz domains, which guarantee the well-behaved boundaries necessary for integration by parts. Following this, we introduce the concepts of meshes, reference elements, and the geometric mappings used to partition the domain. Finally, we construct the finite element spaces (specifically, continuous Lagrange polynomial spaces) that will serve as the discrete setting to approximate the solutions over these partitions.
 
-Let $\Omega$ be an arbitrary subset of $\mathbb{R}^n$. We say that $x \in \Omega$ is a  {\emph{boundary point}} if for any $\varepsilon > 0$, the open ball $B_\varepsilon(x)$ intersects both $\Omega$ and its complement $\Omega^c$. The set of all such boundary points forms the  {\emph{boundary}} of $\Omega$, denoted by $\partial \Omega$. A set $\Omega$ is considered  {\emph{disconnected}} if it can be partitioned into two nonempty, open, and disjoint subsets $U, V \subseteq \Omega$ such that $\Omega = U \cup V$; otherwise, it is  {\emph{connected}}. In standard literature, a  {\emph{domain}} is strictly defined as an open and connected set. However, for the purposes of this paper, we impose the additional constraint that domains must also be bounded sets (unless stated otherwise, as in a semi-infinite domain). Consequently, a one-dimensional domain in $\mathbb{R}$ is simply an open and bounded interval.
+Let $\Omega$ be an arbitrary subset of $\mathbb{R}^n$. We say that $x \in \mathbb{R}^n$ is a  {\emph{boundary point}} of $\Omega$ if for any $\varepsilon > 0$, the open ball $B_\varepsilon(x)$ intersects both $\Omega$ and its complement $\Omega^c$. The set of all such boundary points forms the  {\emph{boundary}} of $\Omega$, denoted by $\partial \Omega$. A set $\Omega$ is considered  {\emph{disconnected}} if it can be partitioned into two nonempty, open, and disjoint subsets $U, V \subseteq \Omega$ such that $\Omega = U \cup V$; otherwise, it is  {\emph{connected}}. In standard literature, a  {\emph{domain}} is strictly defined as an open and connected set. However, for the purposes of this paper, we impose the additional constraint that domains must also be bounded sets (unless stated otherwise, as in a semi-infinite domain). Consequently, a one-dimensional domain in $\mathbb{R}$ is simply an open and bounded interval.
 
 To ensure sufficient boundary regularity for analysis, we rely on the concept of Lipschitz continuity. For an open set $\Omega \subseteq \mathbb{R}^n$, a function $f: \Omega \rightarrow \mathbb{R}^m$ is  {\emph{Lipschitz continuous}} on $\Omega$ if there exists a constant $L \ge 0$, called the  {\emph{Lipschitz constant}}, such that
 \[
@@ -516,7 +516,7 @@ Extending this concept to the boundary of the domain, we say that a domain $\Ome
     \caption[Mappings on the boundary $\partial \Omega$]{Mappings from local charts to overlapping neighborhoods on the boundary $\partial \Omega$. Figure modified from \cite{Guermond2025_MATH661_site}.}
 \end{figure}
 
-Once a continuous Lipschitz domain $\Omega \subseteq \mathbb{R}^n$ is established, it must be discretized into a finite collection of geometric components. We define a  {\emph{triangulation}} of $\Omega$, denoted by $\mathcal{T}_h$, as a finite collection of closed subsets of $\Omega$ called  {\emph{finite elements}}. These elements must satisfy two criteria: first, their interiors must be nonempty, mutually disjoint Lipschitz domains in $\mathbb{R}^n$; second, the union of all mesh cells must cover $\overline{\Omega}$ exactly, such that
+Once a continuous Lipschitz domain $\Omega \subseteq \mathbb{R}^n$ is established, it must be discretized into a finite collection of geometric components. We define a  {\emph{triangulation}} of $\Omega$, denoted by $\mathcal{T}_h$, as a finite collection of closed subsets of $\overline{\Omega}$ called  {\emph{finite elements}}. These elements must satisfy two criteria: first, their interiors must be nonempty, mutually disjoint Lipschitz domains in $\mathbb{R}^n$; second, the union of all mesh cells must cover $\overline{\Omega}$ exactly, such that
 \begin{equation*}
     \overline{\Omega} = \bigcup_{K \in \mathcal{T}_h} K.
 \end{equation*}
@@ -750,14 +750,14 @@ where the bilinear form $a(\cdot, \cdot)$ and linear functional $\ell(\cdot)$ ar
 
 \section{Numerical Implementation}
 
-Building upon the discrete function spaces defined in the previous section, we now construct the finite element approximation. Formally, the Finite Element Method (FEM) approximates the exact solution $u$ by a discrete \textit{trial function} $\hat{u}$, which resides in a finite-dimensional function space ($V_h \subset V$) defined over the mesh $\mathcal{T}_h$. In our 1D Poisson example, we define $V_h:=  V \cap \mathbb{P}_2$.
+Building upon the discrete function spaces defined in the previous section, we now construct the finite element approximation. Formally, the Finite Element Method (FEM) approximates the exact solution $u$ by a discrete \textit{trial function} $\hat{u}$, which resides in a finite-dimensional function space ($V_h \subset V$) defined over the mesh $\mathcal{T}_h$. In our 1D Poisson example, we take $V_h$ to be the continuous piecewise polynomials of degree $k$ on $\mathcal{T}_h$ that vanish at $x = 0$, i.e. $V_h := \{ v \in V : v|_K \in \mathbb{P}_k(K) \text{ for all } K \in \mathcal{T}_h \}$. Figure~\ref{fig:shape_functions} shows the bases for $k = 1$ and $k = 2$; the stiffness matrix below is assembled for $k = 1$.
 Let $\{\phi_1,\ldots,\phi_N\}$ be the basis of $V_h$ where $N$ denotes the number of degrees of freedoms of our mesh.
 
 Then, for any $\hat{u}\in V_h$, we have
 \begin{equation}
-    \hat{u} (x) = \sum_{j=1}^N \phi_j(x) \hat{u}_j, \label{eq:femrep}
+    \hat{u} (x) = \sum_{j=1}^N \phi_j(x) u_j, \label{eq:femrep}
 \end{equation}
-where $\hat{u}_j$ approximates the solution at the $j$-th nodal point of the mesh. In this work, we employ \textit{Lagrange shape functions} for $\phi_j(x)$. A Lagrange shape function is defined as a piecewise polynomial over an element that equals $1$ at its corresponding nodal point and $0$ at all other nodes associated with the degrees of freedom. Furthermore, these functions satisfy the partition of unity property, meaning $\sum_j \phi_j(x) = 1$ everywhere in the domain (see Figure \ref{fig:shape_functions}). By choosing Lagrange shape functions, the coefficients $u_j$ in Equation \eqref{eq:femrep} directly represent the actual values of the approximate solution at the nodal points, contrasting with other basis choices where coefficients might merely act as interpolation weights.
+where $u_j$ approximates the solution at the $j$-th nodal point of the mesh. In this work, we employ \textit{Lagrange shape functions} for $\phi_j(x)$. A Lagrange shape function is defined as a piecewise polynomial over an element that equals $1$ at its corresponding nodal point and $0$ at all other nodes associated with the degrees of freedom. Furthermore, these functions satisfy the partition of unity property, meaning $\sum_j \phi_j(x) = 1$ everywhere in the domain (see Figure \ref{fig:shape_functions}). By choosing Lagrange shape functions, the coefficients $u_j$ in Equation \eqref{eq:femrep} directly represent the actual values of the approximate solution at the nodal points, contrasting with other basis choices where coefficients might merely act as interpolation weights.
 
 \begin{figure}[htbp]
     \centering
@@ -916,23 +916,23 @@ What distinguishes the standard Galerkin method from other weighted residual tec
 % \end{align}
 % Equation \eqref{eq:bd1} is a Dirichlet boundary condition fixing the temperature at the left boundary, while Equation \eqref{eq:bd2} is a Neumann boundary condition imposing a symmetry plane (zero heat flux) at the right boundary. The exact analytical solution for this specific configuration is $$u(x) = \sin \left(\frac{\pi x}{2}\right).$$
 
-Following the Galerkin approach, we approximate the exact solution $u$ with a discrete trial function $$u(x) \approx \hat{u}(x) = \sum_{j=1}^n u_j \phi_j(x).$$ 
+Following the Galerkin approach, we approximate the exact solution $u$ with a discrete trial function $$u(x) \approx \hat{u}(x) = \sum_{j=1}^N u_j \phi_j(x).$$ 
 
 In practice, this discretization is handled computationally by generating a mesh and defining a finite element space over it. 
 
 
-Multiplying the governing continuous equation by a test function $\phi_i$ and minimizing the residual over the domain yields the integral equation:
+Multiplying the governing equation by a test function $\phi_i$ and integrating over the domain, that is, requiring the residual $-\hat{u}'' - f$ to be orthogonal to every $\phi_i$, yields the integral equation:
 \begin{equation}
-    - \int_0^1 \phi_i \frac{\mathrm{d}^2 \hat{u}}{\mathrm{d} x^2} \; \mathrm{d}x   = \int_0^1 \phi_i f \; \mathrm{d}x   \quad \text{for } i=1,\ldots,n.
+    - \int_0^1 \phi_i \frac{\mathrm{d}^2 \hat{u}}{\mathrm{d} x^2} \; \mathrm{d}x   = \int_0^1 \phi_i f \; \mathrm{d}x   \quad \text{for } i=1,\ldots,N.
 \end{equation}
 Integrating the left side by parts transfers the spatial derivative to the test function and produces a boundary term:
 \begin{equation}
-    \int_0^1 \frac{\mathrm{d} \phi_i}{\mathrm{d}x}  \frac{\mathrm{d} \hat{u}}{\mathrm{d}x} \; \mathrm{d}x - \left[ \phi_i \frac{\mathrm{d} \hat{u}}{\mathrm{d}x} \right]_0^1 = \int_0^1 \phi_i f \;\mathrm{d}x  \quad \text{for } i=1,\ldots,n.
+    \int_0^1 \frac{\mathrm{d} \phi_i}{\mathrm{d}x}  \frac{\mathrm{d} \hat{u}}{\mathrm{d}x} \; \mathrm{d}x - \left[ \phi_i \frac{\mathrm{d} \hat{u}}{\mathrm{d}x} \right]_0^1 = \int_0^1 \phi_i f \;\mathrm{d}x  \quad \text{for } i=1,\ldots,N.
 \end{equation}
 
 Evaluating the boundary term yields $[\phi_i \hat{u}']_0^1 = \phi_i(1)\hat{u}'(1) - \phi_i(0)\hat{u}'(0)$. The natural boundary condition dictates that the flux at $x=1$ is zero ($\hat{u}'(1) = 0$). Furthermore, because the essential boundary condition at $x=0$ ($u = 0$) is explicitly enforced, the test functions associated with the unknown interior degrees of freedom must vanish at the Dirichlet boundary, meaning $\phi_i(0) = 0$. Consequently, the boundary term evaluates entirely to zero. 
 
-This weak formulation yields a discrete $n \times n$ matrix-vector system $S \bar {u} = \bar{f}$, defined component-wise by:
+This weak formulation yields a discrete $N \times N$ matrix-vector system $S \bar {u} = \bar{f}$, defined component-wise by:
 \begin{align}
     ({S})_{ij} &= \int_0^1 \frac{\mathrm{d}\phi_i}{\mathrm{d}x} \frac{\mathrm{d}\phi_j}{\mathrm{d}x} \;\mathrm{d}x  , \\
     ({\bar{f}})_i &= \int_0^1 \phi_i f \;\mathrm{d}x  .
@@ -952,14 +952,14 @@ By defining our global basis functions $\phi_i$ as the union of these local elem
     0 & 0 & 0 & \cdots & -1 & 2 & -1 \\ 
     0 & 0 & 0 & \cdots & 0 & -1 & 1
     \end{bmatrix}  
-    \begin{bmatrix} u_1\\ u_2\\ \vdots \\ u_{n-1}\\ u_{n}\end{bmatrix} 
+    \begin{bmatrix} u_1\\ u_2\\ \vdots \\ u_{N-1}\\ u_{N}\end{bmatrix} 
     =  
     \begin{bmatrix} 
     \int_0^1 f \phi_1 \;\mathrm{d}x   \\ 
     \int_0^1 f \phi_2 \;\mathrm{d}x   \\ 
     \vdots \\ 
-    \int_0^1 f \phi_{n-1} \;\mathrm{d}x  \\ 
-    \int_0^1 f \phi_n \;\mathrm{d}x
+    \int_0^1 f \phi_{N-1} \;\mathrm{d}x  \\ 
+    \int_0^1 f \phi_N \;\mathrm{d}x
     \end{bmatrix}.
 \end{equation}
 Note the final diagonal entry is $1$ instead of $2$ due to the Neumann boundary condition terminating the domain without an adjacent element. This symmetric, sparse matrix structure is a hallmark of the finite element method and allows for the utilization of highly efficient linear solvers. 

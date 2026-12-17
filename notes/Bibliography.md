@@ -4,10 +4,12 @@ tags: ["thesis/index"]
 
 # Bibliography
 
-13 references cited in the thesis.
+15 references cited in the thesis.
 
+- [[babuska1973finite|Babuška, 1973]]: The finite element method with Lagrangian multipliers
 - [[batchelor2000introduction|Batchelor, 2000]]: An introduction to fluid dynamics
 - [[brenner2008mathematical|Brenner & Scott, 2008]]: The Mathematical Theory of Finite Element Methods
+- [[brezzi1974existence|Brezzi, 1974]]: On the existence, uniqueness and approximation of saddle-point problems arising from Lagrangian multipliers
 - [[davis1997unsymmetric|Davis & Duff, 1997]]: An Unsymmetric-Pattern Multifrontal Method for Sparse LU Factorization
 - [[ern2004theory|Ern & Guermond, 2004]]: Theory and Practice of Finite Elements
 - [[girault1986fem|Girault & Raviart, 1986]]: Finite Element Methods for Navier-Stokes Equations: Theory and Algorithms (Springer Series in Computational Mathematics)

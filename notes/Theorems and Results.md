@@ -11,4 +11,4 @@ tags: ["thesis/index"]
 - [[Theorem 2.4 (Gauss-Green's Formula)]] · in [[2.5 Integer-order Sobolev Spaces]]
 
 ## [[5 FEM Approximation and Results]]
-- [[Theorem 5.1 (Ladyshenskaja-Babuska-Brezzi (LBB) Inf-Sup Condition)]] · in [[5.3 Discretization and Matrix Assembly]]
+- [[Definition 5.1 (Ladyzhenskaya–Babuska–Brezzi (LBB) Inf-Sup Condition babuska1973finite,brezzi1974existence)]] · in [[5.3 Discretization and Matrix Assembly]]

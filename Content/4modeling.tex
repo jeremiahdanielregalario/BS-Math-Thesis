@@ -1022,7 +1022,7 @@ Sh psi = C*(x^2 + y^2)^0.5*U*(
 
 \section{Discretization and Matrix Assembly}
 
-Let $\{\varphi_i\}_{i=1}^N\subset V_h$ and $\{\lambda_i\}_{i=1}^N\subset Q_h$  be their respective continuous quadratic and linear basis functions.
+Let $\{\varphi_i\}_{i=1}^{N_u}\subset V_h$ and $\{\lambda_k\}_{k=1}^{N_p}\subset Q_h$ be their respective continuous quadratic and linear basis functions, where $N_u = \dim V_h$ and $N_p = \dim Q_h$.
 
 We utilize the \emph{Galerkin  {FEM}} to approximate the solution to the weak formulation. The discrete variational problem reads: Find $(w,p) \in V_h \times Q_h$ such that 
     \begin{equation*}
@@ -1037,25 +1037,25 @@ for all $(v_h, q_h) \in V_h \times Q_h$.
 
  {To achieve numerical stability in mixed formulations where velocity and pressure fields are simultaneously computed, the choice of discrete function spaces must fulfill a strict compatibility criterion. If the discrete pressure space is chosen to be too large relative to the discrete velocity space, the incompressibility constraint becomes over-constrained. This creates spurious pressure modes, non-trivial unphysical pressure solutions that map to a net zero forcing vector. This numerical pathology results in severe, wild unphysical oscillations in the pressure field. To prevent this, the discrete trial and test spaces must comply with the mathematical framework detailed below: \cite{vanKekenEtAl2008}}
 
-\begin{theorem}[Ladyshenskaja-Babu\v{s}ka-Brezzi (LBB) Inf-Sup Condition]
+\begin{definition}[Ladyzhenskaya--Babu\v{s}ka--Brezzi (LBB) Inf-Sup Condition \cite{babuska1973finite,brezzi1974existence}]
 \label{thm:lbb}
  {Let $V_h$ be the discrete velocity space and $Q_h$ be the discrete pressure space. For the mixed finite element approximation of the incompressible Stokes problem to be stable, well-posed, and free of spurious modes, there must exist a positive constant $\beta > 0$, independent of the local mesh size $h$, such that:}
 \begin{equation}
  {\inf_{q_h \in Q_h \setminus \{0\}} \sup_{v_h \in V_h \setminus \{0\}} \frac{\int_\Omega q_h (\nabla \cdot v_h)}{\|v_h\|_{V} \|q_h\|_{Q}} \ge \beta.}
 \end{equation}
-\end{theorem}
+\end{definition}
 
  {In this work, we employ the classic \emph{Taylor-Hood finite element pair $(\mathbb{P}_2$-$\mathbb{P}_1)$}, which satifies the LBB condition (see~\cite[Corollary 4.1]{girault1986fem} for the proof). By discretizing the velocity field using piecewise quadratic continuous basis functions ($\mathbb{P}_2$) and the pressure field using piecewise linear continuous basis functions ($\mathbb{P}_1$), the velocity space possesses sufficient local degrees of freedom to balance the pressure constraints, thereby ensuring numerical stability and preventing spurious pressure modes.}
 
 The trial functions for velocity ($w$) and pressure ($p$) take the form:
 
-$$w = \sum_{i=1}^N \bar{w}_i\varphi_i,\qquad 
-p  = \sum_{i=1}^N \bar{p}_i\lambda_i,$$
+$$w = \sum_{i=1}^{N_u} \bar{w}_i\varphi_i,\qquad 
+p  = \sum_{k=1}^{N_p} \bar{p}_k\lambda_k,$$
 % \begin{align}
 %     u  &= \sum_j \varphi_j u_j, \\
 %     p  &= \sum_j \lambda_j p_j,
 % \end{align} \pause
-where $\bar{w}_i$ and $\bar{p}_i$ denotes the unknown velocity $w$ and pressure $p$ at node $i$ of $\mathcal{T}_h$, respectively.
+where the coefficients $\bar{w}_i$ and $\bar{p}_k$ are the unknown nodal values of the velocity $w$ and the pressure $p$ on $\mathcal{T}_h$.
 
 As we can see in Listing \ref{code:fespaces}, we define the Taylor-Hood elements for our velocity and pressure spaces.
 
@@ -1065,45 +1065,49 @@ fespace Vh(Th, [P2, P2]);   // Taylor-Hood Velocity
 fespace Ph(Th, P1);         // Taylor-Hood Pressure
 \end{ff}
 
-Taking $(v_h,q_h)=(\varphi_j,\lambda_j)\in V_h\times Q_h$ in the discrete variational problem, we have
+Taking $v_h = \varphi_j$ ($j = 1, \ldots, N_u$) and $q_h = \lambda_k$ ($k = 1, \ldots, N_p$) in the discrete variational problem, we have
 $$\begin{cases}
 \begin{aligned}
-a(w, \varphi_j) \; +\; &b(\varphi_j, p) &&= -a(\widetilde{u}, \varphi_j), \\
-&b(w,\lambda_j) &&= 0,
+a(w, \varphi_j) \; +\; &b(\varphi_j, p) &&= -a(\widetilde{u}, \varphi_j), && j = 1, \ldots, N_u, \\
+&b(w,\lambda_k) &&= 0, && k = 1, \ldots, N_p.
     \end{aligned}
 \end{cases}$$
-for $j=1,\ldots,N$
 Hence,
 $$\begin{cases}
 \begin{aligned}
-\sum_{i=1}^N \bar{w}_i a(\varphi_i, \varphi_j) \; +\; & \sum_{i=1}^N \bar{p}_i b(\varphi_j, \lambda_i) = f_j, \\
-& \sum_{i=1}^N \bar{w}_i b(\varphi_i,\lambda_j) = 0.
+\sum_{i=1}^{N_u} \bar{w}_i a(\varphi_i, \varphi_j) \; +\; & \sum_{k=1}^{N_p} \bar{p}_k b(\varphi_j, \lambda_k) = f_j, && j = 1, \ldots, N_u, \\
+& \sum_{i=1}^{N_u} \bar{w}_i b(\varphi_i,\lambda_k) = 0, && k = 1, \ldots, N_p.
     \end{aligned}
 \end{cases}$$
 Note that here, $f = [f_j]$ is the load vector corresponding to $-a(\widetilde{u}, v_h)$ which will be incorporated by \texttt{FreeFEM++} with the \texttt{on()} function.
 
-Let $\bar{w} := (\bar{w}_1, \ldots, \bar{w}_N)^\top,
+Let $\bar{w} := (\bar{w}_1, \ldots, \bar{w}_{N_u})^\top \in \mathbb{R}^{N_u}$ and
 % \begin{bmatrix}
 %     \bar{w}_1 & \cdots & \bar{w}_N
 % \end{bmatrix}^\top$, 
 % $\bar{p} := \begin{bmatrix}
 %     \bar{p}_1 & \ldots & \bar{p}_N
 % \end{bmatrix}
-\bar{p} := (\bar{p}_1, \ldots, \bar{p}_N)^\top \in \mathbb{R}^N$.
+$\bar{p} := (\bar{p}_1, \ldots, \bar{p}_{N_p})^\top \in \mathbb{R}^{N_p}$.
 This yields the linear system:
 \begin{equation}
     \begin{bmatrix} {A} & {B^\top} \\ {B} & {0} \end{bmatrix} \begin{bmatrix} \bar{w} \\ \bar{p} \end{bmatrix} = \begin{bmatrix} f \\ {0} \end{bmatrix}, \label{eq:saddle_point_system}
 \end{equation}
-where $A=[a_{ij}]\in \mathbb{R}^{N\times N}$ and $B=[b_{ij}]\in \mathbb{R}^{N\times N}$ with
-$$ a_{ij} = a(\varphi_i, \varphi_j)\qquad 
-b_{ij} = b(\varphi_i,\lambda_j).$$
+where $A=[a_{ji}]\in \mathbb{R}^{N_u\times N_u}$ and $B=[b_{ki}]\in \mathbb{R}^{N_p\times N_u}$ with
+$$ a_{ji} = a(\varphi_i, \varphi_j)\qquad 
+b_{ki} = b(\varphi_i,\lambda_k).$$
+The matrix $A$ is symmetric and positive definite, $B$ is the discrete divergence and $B^\top$ the discrete gradient.
 The global solution vector $[\bar{w}\;\; \bar{p}]^\top$ contains the combined velocity and pressure degrees of freedom.
 
 
   {Note that solving \eqref{eq:saddle_point_system} poses significant numerical challenges. The global matrix is large, highly sparse, and indefinite. Furthermore, because of the zero block on the diagonal, naive Gaussian elimination or standard decomposition algorithms will break down entirely due to division by zero.} { To overcome this, FreeFEM++ defaults to utilizing \texttt{UMFPACK} (Unsymmetric MultiFrontal Package) to compute the direct factorization of the system. Developed by Davis and Duff (1997) \cite{davis1997unsymmetric}, UMFPACK employs an unsymmetric-pattern multifrontal method for sparse $LU$ factorization. Rather than operating on the entire sparse matrix globally, the multifrontal method decomposes the factorization process into a directed tree of smaller, dense submatrices known as \textit{frontal matrices}. This localized approach allows the solver to heavily utilize highly optimized Level 3 BLAS (matrix-matrix multiplication) routines, drastically accelerating the floating-point operations.}
  
   { Crucially, UMFPACK does not assume that the non-zero pattern of the matrix is structurally symmetric, making it highly robust for general fluid dynamics problems. To handle the indefiniteness and the zero pressure block of the Stokes system, UMFPACK utilizes \textit{threshold partial pivoting}. When the factorization algorithm reaches the zero block, it does not attempt to pivot on the diagonal; instead, it dynamically searches the off-diagonal entries (within the dense frontal matrices corresponding to $B$ and $B^\top$) to locate numerically stable, non-zero pivots.}
- {From an algebraic perspective, the ability of the direct solver to resolve the zero diagonal block depends on the properties of the \textit{Schur complement matrix}.} 
+ {From an algebraic perspective, the zero diagonal block can be eliminated through the \textit{Schur complement}. Solving the first block row of \eqref{eq:saddle_point_system} for $\bar{w} = A^{-1}(f - B^\top \bar{p})$ and substituting into the second gives
+\begin{equation*}
+    S\,\bar{p} = B A^{-1} f, \qquad S := B A^{-1} B^\top,
+\end{equation*}
+where $-S$ is the Schur complement of $A$ in the block matrix.} 
 
 % By writing the saddle-point system \eqref{eq:saddle_point_system} in its block-matrix form:
 % \begin{equation}
@@ -1116,7 +1120,7 @@ The global solution vector $[\bar{w}\;\; \bar{p}]^\top$ contains the combined ve
 % p
 % \end{bmatrix} = \begin{bmatrix}f \\ g\end{bmatrix},\label{eq:block_stokes}\end{equation}where $A$ represents the discrete viscous diffusion operator and $B$ represents the discrete divergence operator, a standard block $LU$ elimination yields the pressure equation:\begin{equation}S \mathbf{p} = B A^{-1} \mathbf{f} - \mathbf{g}.\label{eq:schur_eq}\end{equation}
 
- {Here, the matrix $S = -B A^{-1} B^\top$ is the Schur complement of $A$ in the linear system. Provided that the finite element spaces satisfy the inf-sup (LBB) condition, the Schur complement $S$ is guaranteed to be symmetric and positive definite (up to a constant for pure Dirichlet problems). Consequently, while the global system contains an explicit zero block, the underlying Schur complement dynamics ensure that the dense frontal matrices processed by UMFPACK contain well-conditioned, non-zero off-diagonal entries ready for pivoting.}
+ {Because $A$ is symmetric positive definite, $S$ is symmetric positive semi-definite, and it is positive definite exactly when $B^\top$ has a trivial kernel, that is, once the constant pressure mode is removed. The inf-sup condition guarantees this: it bounds the eigenvalues of $S$, relative to the pressure mass matrix, from below by $\beta^2$, independently of $h$. The matrix $A$ itself, like any stiffness matrix, has a condition number that grows like $h^{-2}$, so the system is non-singular but not well-conditioned in the usual sense; a sparse direct solver handles this without difficulty at the sizes used here.}
 % wag na sabihin saddle-point 
 % add discussion about sparse LU
 
@@ -1161,14 +1165,14 @@ By solving this global matrix system, we obtain the numerical velocity and press
 
 
 
- {The satisfaction of the LBB condition by the $\mathbb{P}_2$-$\mathbb{P}_1$ pair directly impacts the algebraic properties of the   linear system presented in Eq.~\ref{eq:saddle_point_system}. The matrix block $B^\top$ represents the discrete gradient operator, while $B$ represents the discrete divergence operator. If a non-conforming pair, such as $\mathbb{P}_1$-$\mathbb{P}_1$, were utilized without stabilization, $\ker(B^\top)$ would contain spurious, non-zero high-frequency pressure modes (commonly referred to as ``checkerboard instabilities"), rendering the global block matrix singular and non-invertible~\cite{girault1986fem}.}
+ {The satisfaction of the LBB condition by the $\mathbb{P}_2$-$\mathbb{P}_1$ pair directly impacts the algebraic properties of the   linear system presented in Eq.~\ref{eq:saddle_point_system}. The matrix block $B^\top$ represents the discrete gradient operator, while $B$ represents the discrete divergence operator. If a pair that is conforming but not inf-sup stable, such as $\mathbb{P}_1$-$\mathbb{P}_1$, were utilized without stabilization, $\ker(B^\top)$ would contain spurious, non-zero high-frequency pressure modes (commonly referred to as ``checkerboard instabilities"), rendering the global block matrix singular and non-invertible~\cite{girault1986fem}.}
 
 % theorem Taylor hood satisfies LBB
 
 % this theorem tells us that taylor-hood p2-p1 satisfies the lbb condition.
 
  {
-Because the Taylor-Hood discretization satisfies the LBB condition, the kernel of the discrete gradient operator is restricted strictly to the physical null-space, $\ker(B^\top) = \mathbb{R}$ (the space of constant hydrostatic pressures). Consequently, once this constant is fixed, the discrete gradient matrix achieves full column rank. In the implementation the constant is fixed not by the zero-mean constraint $\int_\Omega p_h = 0$ but by a small penalty: the zero diagonal block is replaced by $\epsilon M_p$, with $\epsilon = 10^{-10}$ ($10^{-8}$ in 3D) and $M_p$ the pressure mass matrix (Listing~\ref{code:block_assembly}). This makes the matrix non-singular without visibly changing the velocity. The computed pressure is then determined only up to an additive constant, so pressures are compared after removing their means (Section~\ref{sec:refinement}). This directly ensures that the associated Schur complement matrix, $S = B A^{-1} B^\top$, is symmetric and strictly positive-definite~\cite{ern2004theory}. Thus, the LBB condition serves as a mathematical guarantee that the global linear system is well-conditioned, non-singular, and yields a uniquely stable numerical solution free of unphysical pressure oscillations.}
+Because the Taylor-Hood discretization satisfies the LBB condition, the kernel of the discrete gradient operator is restricted strictly to the physical null-space, $\ker(B^\top) = \mathbb{R}$ (the space of constant hydrostatic pressures). Consequently, once this constant is fixed, the discrete gradient matrix achieves full column rank. In the implementation the constant is fixed not by the zero-mean constraint $\int_\Omega p_h = 0$ but by a small penalty: the zero diagonal block is replaced by $\epsilon M_p$, with $\epsilon = 10^{-10}$ ($10^{-8}$ in 3D) and $M_p$ the pressure mass matrix (Listing~\ref{code:block_assembly}). This makes the matrix non-singular without visibly changing the velocity. The computed pressure is then determined only up to an additive constant, so pressures are compared after removing their means (Section~\ref{sec:refinement}). This directly ensures that the associated Schur complement matrix, $S = B A^{-1} B^\top$, is symmetric and strictly positive-definite~\cite{ern2004theory}. Thus, the LBB condition serves as a mathematical guarantee that the global linear system is non-singular, and yields a uniquely stable numerical solution free of unphysical pressure oscillations.}
 
 
 % insert remark 
@@ -1178,7 +1182,7 @@ Figure \ref{fig:cornerflow_result} visualizes the resulting steady-state velocit
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=3.5in]{Figures/batchelorrr-01.png}
-    \caption[Numerical solution of Batchelor's Cornerflow Model for a mantle wedge]{Numerical solution of Batchelor's Cornerflow Model for a mantle wedge with opening angle $\alpha = \pi/2$ and boundary velocity $\mathrm{U}=1$. The streamlines and vector arrows illustrate the circulating corner flow induced by the subducting slab (bottom boundary, $\Gamma_1$), while the color map indicates the spatial distribution of the velocity magnitude ($|v|$). Check Listing \ref{lst:batchelor_block}.}
+    \caption[Numerical solution of Batchelor's Cornerflow Model for a mantle wedge]{Numerical solution of Batchelor's Cornerflow Model for a mantle wedge with opening angle $\alpha = \pi/2$ and boundary velocity $\mathrm{U}=1$. The streamlines and vector arrows illustrate the circulating corner flow induced by the subducting slab (bottom boundary, $\Gamma_1$), while the color map indicates the spatial distribution of the velocity magnitude ($|u|$). Check Listing \ref{lst:batchelor_block}.}
     \label{fig:cornerflow_result}
 \end{figure}
 
@@ -1209,7 +1213,7 @@ We first establish a baseline scenario featuring an orthogonal corner geometry. 
     \centering
     \includegraphics[width=1\textwidth]{Figures/twowedge-06.png}
     \vspace{-2em}
-    \caption[2D numerical solutions of the Batchelor cornerflow model rendered in ParaView.]{2D numerical solutions of the Batchelor cornerflow model rendered in ParaView. The colormap denotes the velocity magnitude ($|v|$), overlaid with white streamlines and directional arrows. (a) Flow in a wide mantle wedge with $\alpha = 3\pi/4$. (b) Flow in an acute mantle wedge with $\alpha = \pi/4$. Both cases are driven by a constant subducting slab velocity $\mathrm{U} = 1$. Both panels are drawn with the apex at the top, the overriding plate extending to the right and the slab descending from the apex; panel (a) is reflected from the computed domain to match panel (b). Check Listing \ref{lst:batchelor_block}.}
+    \caption[2D numerical solutions of the Batchelor cornerflow model rendered in ParaView.]{2D numerical solutions of the Batchelor cornerflow model rendered in ParaView. The colormap denotes the velocity magnitude ($|u|$), overlaid with white streamlines and directional arrows. (a) Flow in a wide mantle wedge with $\alpha = 3\pi/4$. (b) Flow in an acute mantle wedge with $\alpha = \pi/4$. Both cases are driven by a constant subducting slab velocity $\mathrm{U} = 1$. Both panels are drawn with the apex at the top, the overriding plate extending to the right and the slab descending from the apex; panel (a) is reflected from the computed domain to match panel (b). Check Listing \ref{lst:batchelor_block}.}
     \label{fig:corner_flow_2d}
 \end{figure}
 
@@ -1251,16 +1255,16 @@ Obtuse ($3\pi/4$) & Broad and uninhibited entrainment & Large, sweeping arcs wit
 
 \subsection{Error Analysis and Numerical Validation}
 
-While visual comparisons of the velocity field confirm the qualitative accuracy of the model, a rigorous quantitative validation is required. To evaluate the accuracy of our finite element approximation, we compute the $L^2$-norm of the error between the numerical velocity field $v^h = (v_x, v_y)$ and the exact analytical Batchelor solution $v = (v_{vx}, v_{vy})$. 
+While visual comparisons of the velocity field confirm the qualitative accuracy of the model, a rigorous quantitative validation is required. To evaluate the accuracy of our finite element approximation, we compute the $L^2$-norm of the error between the numerical velocity field $u_h = w + \widetilde{u} = (u_{h,x}, u_{h,y})$ and the exact Batchelor velocity $u = (u_x, u_y)$. 
 
 The absolute $L^2$ error is defined as:
 $$
-E_{L^2} = \sqrt{ \int_{\Omega} \left( (v_x - v_{vx})^2 + (v_y - v_{vy})^2 \right) }.
+E_{L^2} = \|u - u_h\|_{L^2(\Omega)} = \sqrt{ \int_{\Omega} \left( (u_x - u_{h,x})^2 + (u_y - u_{h,y})^2 \right) }.
 $$
 
 To account for the magnitude of the velocity field at different scaling parameters, we normalize this value to find the relative $L^2$ error:
 $$
-\text{Relative Error} = \frac{E_{L^2}}{\sqrt{ \int_{\Omega} (v_{vx}^2 + v_{vy}^2)  }}.
+\text{Relative Error} = \frac{E_{L^2}}{\|u\|_{L^2(\Omega)}} = \frac{E_{L^2}}{\sqrt{ \int_{\Omega} (u_x^2 + u_y^2)  }}.
 $$
 
 This integration is handled natively within FreeFEM++ by utilizing the \texttt{int2d} command over the triangulated mesh $\mathcal{T}_h$, as demonstrated in Listing \ref{lst:error_analysis}. 
@@ -1304,7 +1308,7 @@ Computing these norms on a sequence of meshes for each wedge angle turns them in
 
 The errors in Table~\ref{tab:error_analysis} come from a single mesh, so they do not show whether the approximation improves at the rate the finite element theory predicts. To answer this, we repeat the computation on a sequence of meshes and measure how fast the error decreases.
 
-\paragraph{Set-up.} For each wedge angle $\alpha \in \{\pi/4, \pi/2, 3\pi/4\}$ we solve the Stokes problem of Chapter~\ref{chap:batchelor} on the circular sector $\Omega_\alpha = \{(r,\theta) : 0 < r < 1,\ 0 < \theta < \alpha\}$, and for $\alpha = \pi/2$ also on the unit square used earlier in this chapter. The slab ($\theta = 0$) moves with velocity $\mathrm{U} = 1$, the overriding plate ($\theta = \alpha$) is fixed, and the remaining boundary carries the exact Batchelor velocity. The exact velocity is evaluated in closed form, $v_r = f'(\theta)$ and $v_\theta = -f(\theta)$, rather than by differentiating an interpolated stream function. We use Taylor--Hood $\mathbb{P}_2$--$\mathbb{P}_1$ elements and meshes with $n = 8, 16, 32, 64, 128$ boundary segments per unit length, so that the mesh size $h$ halves at each step. The observed order of convergence between consecutive meshes is $\log_2(e_n / e_{2n})$. The FreeFEM++ script and the raw results are in the \texttt{code/convergence} folder of the repository.
+\paragraph{Set-up.} For each wedge angle $\alpha \in \{\pi/4, \pi/2, 3\pi/4\}$ we solve the Stokes problem of Chapter~\ref{chap:batchelor} on the circular sector $\Omega_\alpha = \{(r,\theta) : 0 < r < 1,\ 0 < \theta < \alpha\}$, and for $\alpha = \pi/2$ also on the unit square used earlier in this chapter. The slab ($\theta = 0$) moves with velocity $\mathrm{U} = 1$, the overriding plate ($\theta = \alpha$) is fixed, and the remaining boundary carries the exact Batchelor velocity. The exact velocity is evaluated in closed form, $u_r = f'(\theta)$ and $u_\theta = -f(\theta)$, rather than by differentiating an interpolated stream function. We use Taylor--Hood $\mathbb{P}_2$--$\mathbb{P}_1$ elements and meshes with $n = 8, 16, 32, 64, 128$ boundary segments per unit length, so that the mesh size $h$ halves at each step. The observed order of convergence between consecutive meshes is $\log_2(e_n / e_{2n})$. The FreeFEM++ script and the raw results are in the \texttt{code/convergence} folder of the repository.
 
 \paragraph{Regularity of the exact solution.} The Batchelor velocity depends on $\theta$ only. Differentiating $u_x = f'\cos\theta + f\sin\theta$ and $u_y = f'\sin\theta - f\cos\theta$ gives
 \begin{equation}
@@ -1631,7 +1635,7 @@ Extending this validation, we also constructed a fully three-dimensional analogu
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.6\textwidth]{Figures/batchelor3d.png}
-    \caption[3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = \pi/2$ and $\mathrm{U} = 1$]{3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = \pi/2$ and $\mathrm{U} = 1$. The volumetric colormap represents the velocity magnitude ($|v|$), while the arrows indicate the direction of the mantle entrainment and return flow. The script for this case is not included; Listing~\ref{lst:batchelor_3d} gives the corresponding computation for $\alpha = \pi/4$.}
+    \caption[3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = \pi/2$ and $\mathrm{U} = 1$]{3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = \pi/2$ and $\mathrm{U} = 1$. The volumetric colormap represents the velocity magnitude ($|u|$), while the arrows indicate the direction of the mantle entrainment and return flow. The script for this case is not included; Listing~\ref{lst:batchelor_3d} gives the corresponding computation for $\alpha = \pi/4$.}
     \label{fig:corner_flow_3d}
 \end{figure}
 

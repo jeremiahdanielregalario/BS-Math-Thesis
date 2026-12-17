@@ -72,7 +72,7 @@ CONCEPTS = {
     "Taylor–Hood element": ["taylor-hood finite element pair*"],  # * = prefix match
     "Frontal matrix": ["frontal matrices"],
     "Threshold partial pivoting": ["threshold partial pivoting"],
-    "Schur complement": ["schur complement matrix"],
+    "Schur complement": ["schur complement"],
 }
 CONCEPT_CHAPTERS = {"2", "3", "4", "5"}
 

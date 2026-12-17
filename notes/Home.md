@@ -46,7 +46,7 @@ Adviser: Rhudaina Z. Mohammad, Ph.D. · Examiner: Gervy Marie M. Angeles, Dr.rer
 - [[Glossary]]: 38 defined terms
 - [[List of Figures]]: 25 figures, 5 tables
 - [[List of Listings]]: 11 FreeFEM++ listings
-- [[Bibliography]]: 13 references
+- [[Bibliography]]: 15 references
 
 ## Using this vault
 - Start here, or follow the ← → links at the bottom of each chapter and section to read in order.

@@ -1,12 +1,12 @@
 ---
-tags: ["thesis/theorem"]
+tags: ["thesis/definition"]
 number: "5.1"
 chapter: "[[5 FEM Approximation and Results]]"
 section: "[[5.3 Discretization and Matrix Assembly]]"
-aliases: ["Theorem 5.1", "Ladyshenskaja-Babuska-Brezzi (LBB) Inf-Sup Condition"]
+aliases: ["Definition 5.1", "Ladyzhenskaya–Babuska–Brezzi (LBB) Inf-Sup Condition babuska1973finite,brezzi1974existence"]
 ---
 
-> [!theorem] Theorem 5.1 (Ladyshenskaja-Babuška-Brezzi (LBB) Inf-Sup Condition)
+> [!definition] Definition 5.1 (Ladyzhenskaya–Babuška–Brezzi (LBB) Inf-Sup Condition ([[babuska1973finite|Babuška, 1973]]; [[brezzi1974existence|Brezzi, 1974]]))
 > Let $V_h$ be the discrete velocity space and $Q_h$ be the discrete pressure space. For the mixed finite element approximation of the incompressible Stokes problem to be stable, well-posed, and free of spurious modes, there must exist a positive constant $\beta > 0$, independent of the local mesh size $h$, such that:
 >
 > $$
