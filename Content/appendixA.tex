@@ -206,70 +206,17 @@ int[int] Order = [1];
 savevtk("Batchelor3D.vtu", Th, [u, v, w], p, dataname="Velocity Pressure", order=Order);
 \end{ffapp}
 
-
-\begin{ffapp}[label=lst:batchelor_3dangled]{Batchelor's Cornerflow Problem - 3D Angled Slab}
-load "msh3"
-load "iovtk"
-
-real H = 1.0;          
-real Ltop = 1.0;       
-real Lbottom = 2.0;    
-real Zmax = 1.0;       
-
-border BottomOutlet(t=0, Lbottom){ x=t; y=0; label=1; }
-border RightWall(t=0, 1){                               
-    x = Lbottom + t*(Ltop - Lbottom); 
-    y = t*H; 
-    label=2; 
-}
-border TopWall(t=0, Ltop){ x=Ltop-t; y=H; label=3; }    
-border Inlet(t=0, H){ x=0; y=H-t; label=4; }            
-
-int n = 10; 
-int nz = 10;
-mesh Th2 = buildmesh(BottomOutlet(n*2) + RightWall(n*1.5) + TopWall(n) + Inlet(n));
-
-int[int] rMid = [1,1, 2,2, 3,3, 4,4];
-int[int] rUp = [0, 5];                
-int[int] rDown = [0, 6];              
-
-mesh3 Th = buildlayers(Th2, nz, zbound=[0, Zmax], labelmid=rMid, labelup=rUp, labeldown=rDown);
-
-fespace Vh(Th, P2);
-fespace Ph(Th, P1);
-
-Vh u, v, w;
-Vh uu, vv, ww;
-Ph p, pp;
-
-real Umax = 1.0;
-
-func real InletProfile3D(real ycoord, real zcoord) {
-    return 16.0 * Umax * (ycoord/H) * (1.0 - ycoord/H) * (zcoord/Zmax) * (1.0 - zcoord/Zmax);
-}
-
-problem Stokes3D([u, v, w, p], [uu, vv, ww, pp])
-    = int3d(Th)(
-          dx(u)*dx(uu) + dy(u)*dy(uu) + dz(u)*dz(uu)
-        + dx(v)*dx(vv) + dy(v)*dy(vv) + dz(v)*dz(vv)
-        + dx(w)*dx(ww) + dy(w)*dy(ww) + dz(w)*dz(ww)
-        - p * (dx(uu) + dy(vv) + dz(ww))
-        - pp * (dx(u) + dy(v) + dz(w))
-        - 1e-8 * p * pp 
-    )
-    + on(4, u=InletProfile3D(y, z), v=0, w=0)  
-    + on(3, u=0, v=0, w=0)                     
-    + on(2, u=0, v=0, w=0)                     
-    + on(5, 6, u=0, v=0, w=0);                 
-
-\end{ffapp}
-
-
 \begin{ffapp}[label=lst:batchelor_2dphslab]{Batchelor's Cornerflow Problem - 2D PH Slab}
 load "iovtk"
 
+// usgs.csv: one "x y" row (km) per point on the top
+// of the slab, trench first (USGS Slab2 section)
 int numPoints = 74;
-real[int] slabX = readfile("usgs.csv");
+real[int] slabX(numPoints), slabY(numPoints);
+{
+    ifstream f("usgs.csv");
+    for (int i = 0; i < numPoints; i++) f >> slabX[i] >> slabY[i];
+}
 
 real slabStartX = slabX[0];      
 real slabStartY = slabY[0];       
@@ -304,6 +251,7 @@ border LeftEdge(t=yMax, yMin) { x = xMin; y = t; label = 4; }
 
 mesh Th = buildmesh(BottomEdge(50) + RightEdge(5) + Slab(100) + TopEdge(50) + LeftEdge(30));
 
+// Constant slab velocity (5, -5): parallel to the slab only where it dips at 45 degrees
 real Ux = -5.0; 
 real Uy = -5.0; 
 
@@ -319,6 +267,7 @@ solve Stokes([u, v, p], [uu, vv, pp], solver=sparsesolver) =
         - pp*(dx(u) + dy(v))           
         + 1e-10 * p * pp               
     )
-    + on(3, u=0, v=0)                      
-    + on(2, u=abs(Ux), v=-abs(Uy));        
+    + on(3, u=0, v=0)                      // overriding plate (fixed)
+    + on(2, u=abs(Ux), v=-abs(Uy));        // slab
+// Labels 1, 4, 5 (bottom, left, right): natural (do-nothing) condition
 \end{ffapp}

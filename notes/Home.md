@@ -45,7 +45,7 @@ Adviser: Rhudaina Z. Mohammad, Ph.D. · Examiner: Gervy Marie M. Angeles, Dr.rer
 - [[Theorems and Results]]: 5 theorems and lemmas
 - [[Glossary]]: 38 defined terms
 - [[List of Figures]]: 25 figures, 5 tables
-- [[List of Listings]]: 12 FreeFEM++ listings
+- [[List of Listings]]: 11 FreeFEM++ listings
 - [[Bibliography]]: 13 references
 
 ## Using this vault

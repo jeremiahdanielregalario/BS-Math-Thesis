@@ -928,8 +928,7 @@
 \chapter{FEM Approximation and Results}
 \label{chap:results}
 
-This chapter establishes the mathematical and numerical frameworks utilized to simulate the thermo-mechanical structure of subduction zones. Starting from the fundamental conservation laws of mass, momentum, and energy, we systematically derive the governing nondimensional equations. To build a comprehensive understanding of the physical mechanisms at play (such as diffusion, advection, and buoyancy) we analyze these processes progressively. 
-Throughout the chapter, we detail the derivations and finite element implementations for the model.
+This chapter approximates the isoviscous Stokes problem of Chapter~\ref{chap:batchelor} with the finite element method and presents the results. We first discretize the computational domain, define the Taylor--Hood finite element spaces, and assemble the resulting block linear system in FreeFEM++. We then solve Batchelor's cornerflow problem for several wedge angles, compare the numerical solutions with the exact solution, and study how the error behaves under mesh refinement (Section~\ref{sec:varying_angle}). Finally, we apply the solver to geometries derived from the Philippine Sea Plate slab in two and three dimensions.
 
 
 
@@ -1121,45 +1120,38 @@ The global solution vector $[\bar{w}\;\; \bar{p}]^\top$ contains the combined ve
 % wag na sabihin saddle-point 
 % add discussion about sparse LU
 
-This block assembly process is translated directly into FreeFEM++ as shown in Listing \ref{code:block_assembly}.
+This block assembly process is translated directly into FreeFEM++ as shown in Listing \ref{code:block_assembly}, an excerpt of the full script in Listing~\ref{lst:batchelor_block}.
 
 \begin{ff}[label=code:block_assembly]{Variational Forms and Block Matrix Assembly for the Stokes System}
-Sh vvx = dy(psi);
-Sh vvy = -dx(psi);
-
-varf varA([vx, vy], [wx, wy]) =
-    int2d(Th)(
-         dx(wx)*dx(vx) + dy(wy)*dy(vy)
-       + ((dy(wx) + dx(wy))*(dy(vx) + dx(vy)))/2
+// vvx, vvy: closed-form exact velocity (Listing 4.1)
+// K, G, D: the blocks A, B-transpose, B above
+varf vK([vx, vy], [wx, wy])
+    = int2d(Th)(
+          dx(wx)*dx(vx) + dy(wy)*dy(vy)
+        + ((dy(wx) + dx(wy))*(dy(vx) + dx(vy)))/2
     )
-    + on(4, vx=0, vy=0)            // Left: Rigid
-    + on(1, vx=U, vy=0)            // Bottom: Slab (moving)
-    + on(2, vx=vvx, vy=vvy)        // Right: Analytic
-    + on(3, vx=vvx, vy=vvy);       // Top: Analytic
+    + on(2, 3, vx=vvx, vy=vvy)     // Right, top: exact
+    + on(1, vx=U, vy=0)            // Bottom: slab (moving)
+    + on(4, vx=0, vy=0);           // Left: rigid plate
+varf vG([p], [wx, wy]) = int2d(Th)( -p*(dx(wx) + dy(wy)) );
+varf vD([vx, vy], [q]) = int2d(Th)( -q*(dx(vx) + dy(vy)) );
+real epsP = 1e-10;                 // pressure penalty
+varf vM([p], [q]) = int2d(Th)( epsP*p*q );
 
-varf varBT([p], [w1, w2]) 
-    = int2d(Th)( 
-        - (dx(w1) + dy(w2)) * p
-    );
+// Matrix assembly
+matrix K = vK(Vh, Vh);
+matrix G = vG(Ph, Vh);
+matrix D = vD(Vh, Ph);
+matrix M = vM(Ph, Ph);
+real[int] rhsV = vK(0, Vh);
+real[int] rhsP(Ph.ndof); rhsP = 0;
 
-varf varB([u1, u2], [pt]) 
-    = int2d(Th)( 
-        - (dx(u1) + dy(u2)) * pt
-);
-
-// Matrix Assembly
-matrix A = varA(Vh, Vh);
-matrix BT = varBT(Ph, Vh);
-matrix B = varB(Vh, Ph);
-
-real[int] rhsV = varK(0, Vh);
-
-int NV = Vh.ndof;
-int NP = Ph.ndof;
-
-// Assemble the block system 
-matrix S = [ [A, BT],
-             [B, 0] ];
+// Assemble and solve the block system
+matrix S = [ [K, G],
+             [D, M] ];
+real[int] Fv = [rhsV, rhsP];
+set(S, solver=sparsesolver);
+real[int] sol = S^-1 * Fv;
 \end{ff}
 
 By solving this global matrix system, we obtain the numerical velocity and pressure field  throughout the domain. To recover $u\in X$, we solve $u = w + \widetilde{u}$. 
@@ -1176,7 +1168,7 @@ By solving this global matrix system, we obtain the numerical velocity and press
 % this theorem tells us that taylor-hood p2-p1 satisfies the lbb condition.
 
  {
-Because the Taylor-Hood discretization satisfies the LBB condition, the kernel of the discrete gradient operator is restricted strictly to the physical null-space, $\ker(B^\top) = \mathbb{R}$ (the space of constant hydrostatic pressures). Consequently, upon enforcing a zero-average pressure uniqueness constraint ($\int_\Omega p_h  = 0$), the discrete gradient matrix achieves full column rank. This directly ensures that the associated Schur complement matrix, $S = B A^{-1} B^\top$, is symmetric and strictly positive-definite~\cite{ern2004theory}. Thus, the LBB condition serves as a mathematical guarantee that the global linear system is well-conditioned, non-singular, and yields a uniquely stable numerical solution free of unphysical pressure oscillations.}
+Because the Taylor-Hood discretization satisfies the LBB condition, the kernel of the discrete gradient operator is restricted strictly to the physical null-space, $\ker(B^\top) = \mathbb{R}$ (the space of constant hydrostatic pressures). Consequently, once this constant is fixed, the discrete gradient matrix achieves full column rank. In the implementation the constant is fixed not by the zero-mean constraint $\int_\Omega p_h = 0$ but by a small penalty: the zero diagonal block is replaced by $\epsilon M_p$, with $\epsilon = 10^{-10}$ ($10^{-8}$ in 3D) and $M_p$ the pressure mass matrix (Listing~\ref{code:block_assembly}). This makes the matrix non-singular without visibly changing the velocity. The computed pressure is then determined only up to an additive constant, so pressures are compared after removing their means (Section~\ref{sec:refinement}). This directly ensures that the associated Schur complement matrix, $S = B A^{-1} B^\top$, is symmetric and strictly positive-definite~\cite{ern2004theory}. Thus, the LBB condition serves as a mathematical guarantee that the global linear system is well-conditioned, non-singular, and yields a uniquely stable numerical solution free of unphysical pressure oscillations.}
 
 
 % insert remark 
@@ -1196,7 +1188,7 @@ Figure \ref{fig:cornerflow_result} visualizes the resulting steady-state velocit
 \label{sec:varying_angle}
 
 
-To accurately capture the complexities of the mantle wedge domain, including the potentially curved boundaries and corner singularities, we utilize an isoparametric finite element formulation. The computational domain is discretized using reference element transformations to map to physical space. For triangular meshes, we employ affine mappings from a standard straight-edged reference triangle to a general 3-node element for linear ($\mathbb{P}_1$) interpolations. To support higher-order quadratic ($\mathbb{P}_2$) interpolations and conform to curved geometric constraints, we utilize mappings from a 6-node reference triangle to a curved 6-node physical element.
+The meshes used here consist of straight-sided triangles, each the image of the reference triangle under an affine map (Section~\ref{sec:domain_discretization}, Figure~\ref{fig:transformation}). FreeFEM++ uses the same affine map for the quadratic ($\mathbb{P}_2$) velocity, so the discretization is sub-parametric rather than isoparametric: a curved boundary is approximated by straight edges. For the polygonal wedge domains of this section the boundary is represented exactly; for the curved slab of Section~\ref{sec:ph_application} the error of this approximation decreases as the boundary segments are refined.
 
 To further investigate the versatility and robustness of our numerical implementation, we evaluate the Batchelor cornerflow model under varying geometric constraints. In all simulations, the flow is driven entirely by a constant kinematic subducting slab velocity of $\mathrm{U} = 1$.
 
@@ -1217,7 +1209,7 @@ We first establish a baseline scenario featuring an orthogonal corner geometry. 
     \centering
     \includegraphics[width=1\textwidth]{Figures/twowedge-06.png}
     \vspace{-2em}
-    \caption[2D numerical solutions of the Batchelor cornerflow model rendered in ParaView.]{2D numerical solutions of the Batchelor cornerflow model rendered in ParaView. The colormap denotes the velocity magnitude ($|v|$), overlaid with white streamlines and directional arrows. (a) Flow in a wide mantle wedge with $\alpha = 3\pi/4$. (b) Flow in an acute mantle wedge with $\alpha = \pi/4$. Both cases are driven by a constant subducting slab velocity $\mathrm{U} = 1$. Check Listing \ref{lst:batchelor_block}.}
+    \caption[2D numerical solutions of the Batchelor cornerflow model rendered in ParaView.]{2D numerical solutions of the Batchelor cornerflow model rendered in ParaView. The colormap denotes the velocity magnitude ($|v|$), overlaid with white streamlines and directional arrows. (a) Flow in a wide mantle wedge with $\alpha = 3\pi/4$. (b) Flow in an acute mantle wedge with $\alpha = \pi/4$. Both cases are driven by a constant subducting slab velocity $\mathrm{U} = 1$. Both panels are drawn with the apex at the top, the overriding plate extending to the right and the slab descending from the apex; panel (a) is reflected from the computed domain to match panel (b). Check Listing \ref{lst:batchelor_block}.}
     \label{fig:corner_flow_2d}
 \end{figure}
 
@@ -1466,6 +1458,7 @@ so that the boundary velocity is continuous. The ramp can be read as a gradual o
 
 
 \section{Application: Mantle-Wedge Dynamics in Philippine Subduction Zone}
+\label{sec:ph_application}
 
 This section  {extends}  the numerical framework from the idealized two-dimensional cross sections analyzed in previous sections into a 2D mantle flow simulation from the construction of a computational mesh capable of conforming to the highly irregular, curvilinear geometry of the subducting Philippine Sea Plate. Lastly, we construct the mesh necessary for modeling the 3D simulation of Philippine subduction zone.
 
@@ -1477,9 +1470,9 @@ Here, five slabs (the Manila, Philippine, Cotabato, Halmahera, and Sulawesi slab
     \label{fig:phsubzones}
 \end{figure}
 
-To provide a geologically realistic application of our 2D geodynamic framework, we extended the implementation of Batchelor's cornerflow model to a specific cross-section of the Philippine Sea Plate (PH slab) as seen in Figure \ref{fig:phsubzones}. While the idealized Batchelor cornerflow formulations presented in the main text provide foundational insights into mantle wedge kinematics, natural subduction zones exhibit significant geometric complexities. To demonstrate the adaptability of our finite element Stokes solver to realistic geophysical domains, we constructed a 2D computational mesh mimicking a true cross-section of the PH slab. The irregular geometric boundaries and depth profiles for this domain were derived directly from empirical United States Geological Survey (USGS) slab models.
+To provide a geologically realistic application of our 2D geodynamic framework, we extended the implementation of Batchelor's cornerflow model to a cross-section of the slab of the Philippine Sea Plate, which subducts westward at the Philippine Trench (the Philippine slab of Slab2, Figure \ref{fig:phsubzones}). We refer to it as the PH slab throughout. While the idealized Batchelor cornerflow formulations presented in the main text provide foundational insights into mantle wedge kinematics, natural subduction zones exhibit significant geometric complexities. To demonstrate the adaptability of our finite element Stokes solver to realistic geophysical domains, we constructed a 2D computational mesh mimicking a true cross-section of the PH slab. The irregular geometric boundaries and depth profiles for this domain were derived directly from empirical United States Geological Survey (USGS) slab models.
 
-Using the shapefile provided by USGS, the realistic domain for the mantle-wedge can be constucted using the finite element methodologies from the previous discussions in the paper. As visualized in Figure \ref{fig:ph_slab_2d}, the solver produces a corner flow that follows this curved natural boundary. The numerically computed solution demonstrates dynamic streamlines that tightly conform to the variable dip and curvature of the slab interface, with the velocity magnitude field decaying progressively from the highly sheared boundary layer into the broader mantle wedge interior. This case has no exact solution to compare against, so it is a demonstration rather than a benchmark: it shows that the solver produces a stable, cornerflow-like solution on an irregular, empirical geometry, but it does not validate the computed flow.
+Using the shapefile provided by USGS, the realistic domain for the mantle-wedge can be constucted using the finite element methodologies from the previous discussions in the paper. As visualized in Figure \ref{fig:ph_slab_2d}, the solver produces a corner flow that follows this curved natural boundary. The numerically computed solution demonstrates dynamic streamlines that tightly conform to the variable dip and curvature of the slab interface, with the velocity magnitude field decaying progressively from the highly sheared boundary layer into the broader mantle wedge interior. The boundary conditions in Listing~\ref{lst:batchelor_2dphslab} are as follows. The slab carries the constant velocity $(5, -5)$, the top edge (the overriding plate) is fixed, and the left, bottom and right edges carry the natural (do-nothing) condition of the weak form, so fluid can enter and leave there freely. A constant vector is parallel to the slab only where the slab dips at $45^\circ$; elsewhere it has a component normal to the slab, and its speed $5\sqrt{2}$ differs from the normalized $\mathrm{U} = 1$ used elsewhere in this chapter. Prescribing $\mathrm{U}\,t$, with $t$ the unit tangent of the slab, would remove this inconsistency. This case has no exact solution to compare against, so it is a demonstration rather than a benchmark: it shows that the solver produces a stable, cornerflow-like solution on an irregular, empirical geometry, but it does not validate the computed flow.
 
 Figure \ref{fig:ph_slab_appendix} illustrates the computed velocity magnitude and streamline distribution for a localized segment of this geologically realistic domain. Unlike the perfectly straight boundaries of the analytical wedge models, the subducting slab interface here exhibits natural curvature, varying dip angles, and surface rugosity. Our finite element formulation successfully resolves the complex flow perturbations and localized shear zones induced by these geometric irregularities. The streamline traces demonstrate how the mantle flow conforms to the undulating boundary, with velocity magnitudes peaking directly adjacent to the descending plate before decaying into the wedge interior.
 
@@ -1492,7 +1485,7 @@ Figure \ref{fig:ph_slab_appendix} illustrates the computed velocity magnitude an
 
 
 
-While Figure \ref{fig:transformation} depicts these transformations in two dimensions for visual clarity, our goal is to extend these exact principles to 3D tetrahedral and hexahedral volumes. By mapping reference polyhedra to curved physical domains, we construct a robust volumetric mesh that accurately represents the complex spatial geometry of the Philippine subduction zone.
+Figure \ref{fig:transformation} shows these affine transformations in two dimensions. In three dimensions the same construction maps a reference tetrahedron to each element of the straight-sided tetrahedral meshes used below, so the curved slab surface is again approximated by flat faces.
 
 
 
@@ -1638,7 +1631,7 @@ Extending this validation, we also constructed a fully three-dimensional analogu
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.6\textwidth]{Figures/batchelor3d.png}
-    \caption[3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = \pi/2$ and $\mathrm{U} = 1$]{3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = \pi/2$ and $\mathrm{U} = 1$. The volumetric colormap represents the velocity magnitude ($|v|$), while the arrows indicate the direction of the mantle entrainment and return flow. Check listing \ref{lst:batchelor_block}.}
+    \caption[3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = \pi/2$ and $\mathrm{U} = 1$]{3D numerical simulation of the cornerflow model for a wedge angle of $\alpha = \pi/2$ and $\mathrm{U} = 1$. The volumetric colormap represents the velocity magnitude ($|v|$), while the arrows indicate the direction of the mantle entrainment and return flow. The script for this case is not included; Listing~\ref{lst:batchelor_3d} gives the corresponding computation for $\alpha = \pi/4$.}
     \label{fig:corner_flow_3d}
 \end{figure}
 

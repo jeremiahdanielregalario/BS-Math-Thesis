@@ -30,7 +30,7 @@ tags: ["thesis/index"]
 | [[5.5 Application - Mantle-Wedge Dynamics in Philippine Subduction Zone#^fig-mantle-flow\|Figure 5.14]] | Simulated mantle-wedge flow utilizing a sliced Philippine (PH) slab mantle wedge geometry. |
 | [[B Additional Figures#^fig-usgs-global\|Figure B.1]] | Global map of subduction zone geometries colored by depth (in km), derived from the USGS Slab2 comprehensive model. This dataset provides th… |
 | [[B Additional Figures#^fig-ph-slab-appendix\|Figure B.2]] | Supplementary numerical simulation of mantle flow driven by a realistic 2D cross-section of the Philippine Sea Plate. The subducting boundar… |
-| [[B Additional Figures#^fig-manila-trench-mesh\|Figure B.3]] | Three-dimensional geometric reconstruction and computational mesh of the Philippine Sea Plate subduction zone slab. The model geometry is de… |
+| [[B Additional Figures#^fig-ph-slab-mesh\|Figure B.3]] | Three-dimensional geometric reconstruction and computational mesh of the Philippine Sea Plate subduction zone slab. The model geometry is de… |
 
 ## Tables
 

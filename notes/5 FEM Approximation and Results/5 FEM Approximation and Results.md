@@ -6,7 +6,7 @@ aliases: ["Chapter 5"]
 
 # Chapter 5: FEM Approximation and Results
 
-This chapter establishes the mathematical and numerical frameworks utilized to simulate the thermo-mechanical structure of subduction zones. Starting from the fundamental conservation laws of mass, momentum, and energy, we systematically derive the governing nondimensional equations. To build a comprehensive understanding of the physical mechanisms at play (such as diffusion, advection, and buoyancy) we analyze these processes progressively. Throughout the chapter, we detail the derivations and finite element implementations for the model.
+This chapter approximates the isoviscous Stokes problem of Chapter [[4 Batchelor’s Cornerflow Model|4]] with the finite element method and presents the results. We first discretize the computational domain, define the Taylor–Hood finite element spaces, and assemble the resulting block linear system in FreeFEM++. We then solve Batchelor's cornerflow problem for several wedge angles, compare the numerical solutions with the exact solution, and study how the error behaves under mesh refinement (Section [[5.4 Batchelor's Model on Varying Wedge Angle|5.4]]). Finally, we apply the solver to geometries derived from the Philippine Sea Plate slab in two and three dimensions.
 
 ## Sections
 - [[5.1 Computational Domain and Spatial Discretization]]

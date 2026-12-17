@@ -18,5 +18,4 @@ FreeFEM++ code listings from the thesis.
 | [[5.4 Batchelor's Model on Varying Wedge Angle#^lst-error-analysis\|Listing 5.6]] | Computation of the L2 Velocity Error Norm |
 | [[A Code Listings#^lst-batchelor-block\|Listing A.1]] | Batchelor's Cornerflow Problem - Block VARF Formulation |
 | [[A Code Listings#^lst-batchelor-3d\|Listing A.2]] | Batchelor's Cornerflow Problem - 3D |
-| [[A Code Listings#^lst-batchelor-3dangled\|Listing A.3]] | Batchelor's Cornerflow Problem - 3D Angled Slab |
-| [[A Code Listings#^lst-batchelor-2dphslab\|Listing A.4]] | Batchelor's Cornerflow Problem - 2D PH Slab |
+| [[A Code Listings#^lst-batchelor-2dphslab\|Listing A.3]] | Batchelor's Cornerflow Problem - 2D PH Slab |
